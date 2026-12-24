@@ -1,0 +1,87 @@
+symbol,sector
+AAPL,Technology
+MSFT,Technology
+GOOGL,Communication
+GOOG,Communication
+META,Communication
+NFLX,Communication
+DIS,Communication
+T,Communication
+VZ,Communication
+CRM,Technology
+ORCL,Technology
+ADBE,Technology
+NOW,Technology
+SNOW,Technology
+PLTR,Technology
+CSCO,Technology
+IBM,Technology
+NVDA,Semiconductors
+AMD,Semiconductors
+AVGO,Semiconductors
+INTC,Semiconductors
+QCOM,Semiconductors
+MU,Semiconductors
+TXN,Semiconductors
+AMZN,Consumer
+TSLA,Consumer
+HD,Consumer
+NKE,Consumer
+MCD,Consumer
+SBUX,Consumer
+PG,Consumer
+KO,Consumer
+PEP,Consumer
+WMT,Consumer
+COST,Consumer
+JNJ,Healthcare
+PFE,Healthcare
+MRK,Healthcare
+LLY,Healthcare
+ABBV,Healthcare
+UNH,Healthcare
+TMO,Healthcare
+AMGN,Healthcare
+GILD,Healthcare
+VRTX,Healthcare
+REGN,Healthcare
+BMY,Healthcare
+ISRG,Healthcare
+MDT,Healthcare
+CVS,Healthcare
+BIIB,Healthcare
+JPM,Financials
+GS,Financials
+BAC,Financials
+V,Financials
+MA,Financials
+BRK.B,Financials
+WFC,Financials
+XOM,Energy
+CVX,Energy
+COP,Energy
+CAT,Industrials
+DE,Industrials
+UNP,Industrials
+GE,Industrials
+BA,Industrials
+HON,Industrials
+VOO,Broad funds
+VTI,Broad funds
+SPY,Broad funds
+IVV,Broad funds
+QQQ,Broad funds
+IWM,Broad funds
+VXUS,Broad funds
+VEA,Broad funds
+VWO,Broad funds
+VT,Broad funds
+SCHD,Broad funds
+SCHB,Broad funds
+DIA,Broad funds
+BND,Bond funds
+AGG,Bond funds
+TLT,Bond funds
+IEF,Bond funds
+SHY,Bond funds
+SGOV,Bond funds

@@ -1,0 +1,48 @@
+# Unsum: design
+
+## What it is for
+
+Someone with stocks and options in more than one brokerage account cannot see, in one place, what they
+are really exposed to. Each broker shows its own total, options are shown at their premium rather than
+the shares they behave like, and no screen says how a number was made.
+
+Unsum reads the CSV files brokers already export, adds the accounts together, and lets every number be
+taken apart until it reaches a line in one of those files.
+
+## Rules
+
+1. **Every figure has a working.** The API returns a figure as a tree. Each node says how it was made
+   from its children, and `engine/trace.py` can redo the arithmetic. A tree that does not add up is a bug.
+2. **No silent repair.** A row that fails a check is held back, named, and left out of the totals until
+   the person fixes or dismisses it.
+3. **Assumptions are labelled.** A default volatility or rate appears in the working as an assumption.
+4. **Money is `Decimal`.** Floats appear only inside the Black-Scholes functions.
+5. **It runs at no cost.** Prices come from the imported file. Live sources are optional.
+
+## Shape
+
+```
+frontend/   React and TypeScript. Holds no financial logic; it renders what the API returns.
+backend/
+  unsum/engine/     Pure functions: positions, options, exposure, scenarios, limits, changes, traces.
+  unsum/importing/  CSV reading, column matching, option symbols, row checks.
+  unsum/sources/    SEC (industry), Treasury (rates), Tiingo (prices, with the person's own key).
+  unsum/api/        HTTP routes, sessions, tokens.
+```
+
+The sample portfolio goes through the same importer and engine as a real one, held in memory, so it
+works with no database and no account.
+
+## Choices
+
+| Choice | Instead of | Why |
+|---|---|---|
+| Solve volatility from the option's own price | One fixed 30% for every option | Delta depends on it, and the price is already in the file |
+| Leave out an option with no share price | Using its premium as its exposure | The premium can be far from the real exposure |
+| Hold a row whose value disagrees with quantity x price | Trusting either number | Bonds and odd multipliers show up this way |
+| Recovery code at sign-up | Emailed reset links | Needs no paid email service |
+| Working returned by the API | Working rebuilt in the browser | One implementation, and it can be tested |
+
+## Not in this version
+
+Placing trades, advice, forecasts, tax lots, currencies other than US dollars, and direct broker logins.

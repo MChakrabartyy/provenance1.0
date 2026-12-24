@@ -1,0 +1,132 @@
+"""Finding the table inside a broker's CSV file and working out what its columns mean.
+
+Exports often start with a title, end with a disclaimer, and name the same column differently. The table
+starts at the first line that names a symbol and a quantity. Every row keeps its line number and text.
+"""
+
+from __future__ import annotations
+
+import csv
+import re
+from dataclasses import dataclass
+from datetime import date
+
+from unsum.importing.text import find_date
+
+MAX_ROWS = 5000
+MAX_BYTES = 2_000_000
+_SEARCH = 40
+
+POSITIONS = "positions"
+TRADES = "trades"
+
+ALIASES: dict[str, tuple[str, ...]] = {
+    "symbol": ("symbol", "ticker", "tickersymbol", "symbolcusip", "symboldescription", "instrument", "security"),
+    "quantity": ("quantity", "qty", "qtyquantity", "shares", "units", "position", "amountofshares"),
+    "price": (
+        "price", "lastprice", "currentprice", "closeprice", "closingprice", "shareprice", "marketprice", "last",
+        "close", "px", "executionprice", "fillprice", "tradeprice", "avgprice", "pricepershare",
+    ),
+    "value": ("currentvalue", "marketvalue", "mktval", "mktvalmarketvalue", "value", "totalvalue", "positionvalue"),
+    "average_cost": (
+        "averagecostbasis", "averagecost", "avgcost", "costshare", "costpershare", "unitcost", "averageprice",
+        "costbasisshare",
+    ),
+    "total_cost": ("costbasistotal", "costbasis", "totalcost", "totalcostbasis", "bookvalue"),
+    "account": ("accountname", "account", "accountnumber", "portfolio"),
+    "sector": ("sector", "gicssector"),
+    "date": ("date", "tradedate", "rundate", "transactiondate", "activitydate", "time", "datetime", "executed"),
+    "action": ("action", "side", "transaction", "transactiontype", "transcode", "buysell", "type", "activity"),
+    "trade_id": ("tradeid", "id", "orderid", "executionid", "transactionid", "reference", "confirmation"),
+}  # fmt: skip
+
+FIELDS = {
+    POSITIONS: ("symbol", "quantity", "price", "value", "average_cost", "total_cost", "account", "sector"),
+    TRADES: ("date", "action", "symbol", "quantity", "price", "account", "trade_id"),
+}
+REQUIRED = {POSITIONS: ("symbol", "quantity"), TRADES: ("date", "symbol", "quantity", "price")}
+
+
+class NotATable(ValueError):
+    """The file cannot be read as positions or trades. The message is shown to the person."""
+
+
+@dataclass(frozen=True)
+class Line:
+    number: int
+    text: str
+    cells: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Table:
+    headers: tuple[str, ...]
+    header_line: int
+    rows: tuple[Line, ...]
+    mapping: dict[str, int]  # field -> column
+    kind: str
+    dated: date | None
+
+
+def _plain(header: str) -> str:
+    return re.sub(r"[^a-z]", "", header.lower())
+
+
+def match_columns(headers: tuple[str, ...] | list[str]) -> dict[str, int]:
+    """Best column for each field. Earlier aliases win, and no column is used twice."""
+    plain = [_plain(h) for h in headers]
+    found: dict[str, int] = {}
+    for name, aliases in ALIASES.items():
+        for alias in aliases:
+            column = next((i for i, p in enumerate(plain) if p == alias and i not in found.values()), None)
+            if column is not None:
+                found[name] = column
+                break
+    return found
+
+
+def _lines(text: str) -> list[Line]:
+    source = text.lstrip("\ufeff").splitlines()
+    sample = "\n".join(source[:_SEARCH])
+    delimiter = max(",\t;", key=sample.count)
+    reader = csv.reader(source, delimiter=delimiter)
+    lines, previous = [], 0
+    try:
+        for cells in reader:
+            raw = "\n".join(source[previous : reader.line_num])
+            lines.append(Line(previous + 1, raw, tuple(c.strip() for c in cells)))
+            previous = reader.line_num
+    except csv.Error as error:
+        raise NotATable(f"Line {reader.line_num} is not valid CSV") from error
+    return lines
+
+
+def read(text: str) -> Table:
+    if len(text.encode()) > MAX_BYTES:
+        raise NotATable("This file is over 2 MB. Export a shorter date range and try again")
+    if "\x00" in text or text.startswith("PK"):
+        raise NotATable("This looks like a spreadsheet. Save it as CSV and try again")
+    lines = _lines(text)
+    for index, line in enumerate(lines[:_SEARCH]):
+        mapping = match_columns(line.cells)
+        if "symbol" in mapping and "quantity" in mapping:
+            break
+    else:
+        raise NotATable("No row names both a symbol column and a quantity column")
+    kind = TRADES if "date" in mapping and "price" in mapping and "value" not in mapping else POSITIONS
+    rows = tuple(r for r in lines[index + 1 :] if any(r.cells))
+    if not rows:
+        raise NotATable("The file has column names but no rows under them")
+    if len(rows) > MAX_ROWS:
+        raise NotATable(f"This file has {len(rows):,} rows. The most Unsum can read at once is {MAX_ROWS:,}")
+    around = [r.text for r in lines[:index]] + [r.text for r in rows[-8:]]
+    return Table(line.cells, line.number, rows, mapping, kind, find_date(around))
+
+
+def fields_of(table: Table, line: Line, mapping: dict[str, int], kind: str) -> dict[str, str]:
+    """The text in each mapped column of a row."""
+    return {
+        name: line.cells[column]
+        for name, column in mapping.items()
+        if name in FIELDS[kind] and 0 <= column < len(line.cells)
+    }

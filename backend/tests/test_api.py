@@ -1,0 +1,301 @@
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.conftest import PASSWORD
+from unsum.config import Settings
+from unsum.main import create_app
+
+HOLDINGS = "Symbol,Quantity,Price,Market Value\nAAPL,10,200,2000\nTSLA,-5,300,-1500\nWMT,60,292.05,5841\n"
+TRADES = "Date,Action,Symbol,Quantity,Price\n2026-11-02,Buy,XOM,10,100\n2026-11-09,Sell,XOM,4,110\n"
+
+
+def load(client, text=HOLDINGS, name="holdings.csv", as_of="2026-12-22", headers=None, **extra):
+    body = {"filename": name, "text": text, "as_of": as_of, **extra}
+    return client.post("/api/book/imports", json=body, headers=headers)
+
+
+# ---- the sample needs no login or database ----
+
+
+@pytest.fixture
+def without_database():
+    with TestClient(create_app(Settings(None, None, False, None))) as client:
+        yield client
+
+
+def test_the_sample_works_without_a_database(without_database):
+    for path in ("overview", "positions", "limits", "imports", "held", "unsorted", "imports/1/rows", "positions.csv"):
+        assert without_database.get(f"/api/sample/{path}").status_code == 200, path
+    refused = without_database.post("/api/auth/login", json={"email": "a@example.com", "password": "x"})
+    assert refused.status_code == 503
+    assert without_database.get("/api/health").json() == {"ok": True, "accounts": False}
+
+
+def test_a_total_can_be_followed_down_to_the_line_in_the_file(without_database):
+    total = without_database.get("/api/sample/working", params={"measure": "net"}).json()
+    assert Decimal(total["value"]) == sum(Decimal(c["value"]) for c in total["children"])
+    path, node = [], total
+    while node["children"]:
+        path.append(node["children"][0]["key"])
+        node = without_database.get("/api/sample/working", params={"measure": "net", "path": path}).json()
+    assert node["lines"][0]["file"].endswith(".csv")
+
+
+def test_every_position_opens(without_database):
+    for row in without_database.get("/api/sample/positions").json():
+        found = without_database.get(f"/api/sample/positions/{row['id']}")
+        assert found.status_code == 200
+        assert found.json()["lines"]
+
+
+def test_scenario_parts_add_up(without_database):
+    shock = {"market": "-0.10", "sectors": {"Technology": "-0.25"}, "volatility": "0.10"}
+    result = without_database.post("/api/sample/scenario", json=shock).json()
+    assert Decimal(result["result"]) == sum(Decimal(n["result"]) for n in result["names"])
+
+
+def test_changes_add_up(without_database):
+    params = {"start": "2026-11-30", "end": "2026-12-22"}
+    found = without_database.get("/api/sample/changes", params=params).json()
+    moved = Decimal(found["net_after"]) - Decimal(found["net_before"])
+    assert moved == Decimal(found["traded"]) + Decimal(found["market"]) + Decimal(found["not_compared"])
+
+
+def test_the_sample_cannot_be_changed(without_database):
+    assert without_database.post("/api/sample/imports", json={}).status_code == 405
+
+
+# ---- accounts ----
+
+
+def test_signing_up_logging_out_and_in(person):
+    client = person("Ada@Example.com ")
+    assert client.get("/api/auth/me").json()["email"] == "ada@example.com"
+    assert client.post("/api/auth/logout").status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+    wrong = client.post("/api/auth/login", json={"email": "ada@example.com", "password": "not it"})
+    assert wrong.status_code == 401
+    right = client.post("/api/auth/login", json={"email": "ADA@example.com", "password": PASSWORD})
+    assert right.status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+
+
+def test_password_guessing_is_slowed_down(person):
+    client = person("ada@example.com")
+    guess = {"email": "ada@example.com", "password": "wrong"}
+    codes = [client.post("/api/auth/login", json=guess).status_code for _ in range(12)]
+    assert codes[0] == 401
+    assert codes[-1] == 429
+
+
+def test_the_recovery_code_works_once_and_ends_other_sessions(app, person):
+    client = person("ada@example.com")
+    body = {"email": "ada@example.com", "code": client.recovery_code, "password": PASSWORD + "-new"}
+    assert TestClient(app).post("/api/auth/recover", json=body).status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
+    assert TestClient(app).post("/api/auth/recover", json=body).status_code == 401
+
+
+def test_tokens_can_read_but_not_write(app, person):
+    client = person("ada@example.com")
+    load(client)
+    token = client.post("/api/auth/tokens", json={"name": "script"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    script = TestClient(app)
+    assert script.get("/api/book/overview", headers=headers).json()["empty"] is False
+    assert load(script, as_of="2026-12-01", headers=headers).status_code == 401
+    assert script.get("/api/book/export", headers=headers).status_code == 401
+
+
+def test_requests_from_other_sites_cannot_change_anything(person):
+    client = person("ada@example.com")
+    assert load(client, headers={"Origin": "https://evil.example"}).status_code == 403
+    assert load(client, headers={"Origin": "http://testserver"}).status_code == 201
+
+
+def test_deleting_an_account_removes_everything(app, person):
+    client = person("ada@example.com")
+    load(client)
+    assert client.post("/api/auth/delete", json={"password": "wrong"}).status_code == 403
+    assert client.post("/api/auth/delete", json={"password": PASSWORD}).status_code == 204
+    with app.state.engine.connect() as conn:
+        for name in ("users", "sessions", "imports", "rows"):
+            assert conn.exec_driver_sql(f"SELECT count(*) FROM {name}").scalar() == 0, name
+
+
+# ---- one person's portfolio is never another's ----
+
+
+def test_nobody_can_reach_someone_elses_things(person):
+    ada, bob = person("ada@example.com"), person("bob@example.com")
+    import_id = load(ada).json()["id"]
+    row_id = ada.get("/api/book/held").json()[0]["id"]
+    ada.put("/api/book/limits", json={"measure": "company", "percent": "20"})
+    shock = {"name": "Crash", "shock": {"market": "-0.3"}}
+    scenario_id = ada.post("/api/book/scenarios", json=shock).json()["id"]
+
+    assert bob.get("/api/book/overview").json() == {"empty": True}
+    assert bob.get("/api/book/imports").json() == []
+    assert bob.get(f"/api/book/imports/{import_id}/rows").status_code == 404
+    assert bob.delete(f"/api/book/imports/{import_id}").status_code == 404
+    assert bob.patch(f"/api/book/rows/{row_id}", json={"accept_value": True}).status_code == 404
+    assert bob.post(f"/api/book/rows/{row_id}/dismiss").status_code == 404
+    bob.delete("/api/book/limits/company")
+    bob.delete(f"/api/book/scenarios/{scenario_id}")
+    assert len(ada.get("/api/book/limits").json()) == 1
+    assert len(ada.get("/api/book/scenarios").json()) == 1
+    theirs = bob.get("/api/book/export").json()
+    assert all(theirs[k] == [] for k in ("imports", "rows", "limits", "scenarios"))
+
+
+# ---- importing ----
+
+
+def test_preview_and_import_agree(person):
+    client = person("ada@example.com")
+    body = {"filename": "holdings.csv", "text": HOLDINGS, "as_of": "2026-12-22"}
+    before = client.post("/api/book/imports/preview", json=body).json()
+    assert client.get("/api/book/imports").json() == []
+    after = client.post("/api/book/imports", json=body).json()
+    assert before["counts"] == after["counts"] == {"ok": 2, "held": 1}
+
+
+def test_figures_after_an_import_and_a_correction(person):
+    client = person("ada@example.com")
+    load(client)
+    seen = client.get("/api/book/overview").json()
+    assert (seen["figures"]["net"], seen["held"]) == ("500.00", 1)
+    row = client.get("/api/book/held").json()[0]
+    bad = client.patch(f"/api/book/rows/{row['id']}", json={"fields": {"quantity": "61"}})
+    assert bad.status_code == 422
+    good = client.patch(f"/api/book/rows/{row['id']}", json={"fields": {"quantity": "20"}})
+    assert good.status_code == 200
+    seen = client.get("/api/book/overview").json()
+    assert (seen["figures"]["net"], seen["held"]) == ("6341.00", 0)
+
+
+def test_dismissing_and_restoring_a_row(person):
+    client = person("ada@example.com")
+    load(client)
+    row = client.get("/api/book/held").json()[0]["id"]
+    assert client.post(f"/api/book/rows/{row}/dismiss").status_code == 204
+    assert client.get("/api/book/held").json() == []
+    assert client.post(f"/api/book/rows/{row}/restore").status_code == 204
+    assert len(client.get("/api/book/held").json()) == 1
+
+
+def test_a_newer_file_replaces_the_older_one(person):
+    client = person("ada@example.com")
+    load(client, as_of="2026-11-30")
+    load(client, "Symbol,Quantity,Price\nAAPL,1,100\n")
+    assert client.get("/api/book/overview").json()["figures"]["net"] == "100.00"
+    old = client.get("/api/book/overview", params={"as_of": "2026-11-30"}).json()
+    assert old["figures"]["net"] == "500.00"
+
+
+def test_the_same_file_is_not_imported_twice(person):
+    client = person("ada@example.com")
+    assert load(client).status_code == 201
+    assert load(client).status_code == 409
+
+
+def test_overlapping_trade_files_count_each_trade_once(person):
+    client = person("ada@example.com")
+    first = load(client, TRADES, "november.csv", "2026-11-30").json()["id"]
+    second = load(client, TRADES + "2026-12-01,Buy,XOM,5,105\n", "all.csv")
+    assert second.json()["counts"] == {"duplicate": 2, "ok": 1}
+    assert client.get("/api/book/positions").json()[0]["quantity"] == "11"
+    client.delete(f"/api/book/imports/{first}")
+    assert client.get("/api/book/positions").json()[0]["quantity"] == "11"
+
+
+def test_an_account_is_positions_or_trades_not_both(person):
+    client = person("ada@example.com")
+    load(client)
+    assert load(client, TRADES, "trades.csv").status_code == 409
+    assert load(client, TRADES, "trades.csv", account="Other").status_code == 201
+
+
+def test_undoing_an_import(person):
+    client = person("ada@example.com")
+    import_id = load(client).json()["id"]
+    assert client.delete(f"/api/book/imports/{import_id}").status_code == 204
+    assert client.get("/api/book/overview").json() == {"empty": True}
+
+
+@pytest.mark.parametrize("text", ["hello", "\x00\x01", '"', ",,,\n,,,\n", "Symbol,Quantity\n", "Symbol\nAAPL\n"])
+def test_bad_files_get_a_clear_refusal(person, text):
+    found = load(person("ada@example.com"), text)
+    assert found.status_code == 422
+    assert isinstance(found.json()["detail"], str)
+
+
+def test_exported_cells_cannot_run_as_formulas(person):
+    client = person("ada@example.com")
+    load(client, "Symbol,Quantity,Price\nAAPL,1,100\n", account="=HYPERLINK(1)")
+    assert "'=HYPERLINK(1)" in client.get("/api/book/positions.csv").text
+
+
+# ---- outside data ----
+
+
+def test_a_price_can_be_entered_by_hand(person):
+    client = person("ada@example.com")
+    load(client, "Symbol,Quantity\nAAPL,10\n")
+    assert client.get("/api/book/overview").json()["problems"][0]["code"] == "no_price"
+    assert client.put("/api/book/prices", json={"symbol": "AAPL", "price": "150"}).status_code == 204
+    assert client.get("/api/book/overview").json()["figures"]["net"] == "1500.00"
+
+
+TREASURY = """<m:properties><d:NEW_DATE m:type="Edm.DateTime">2026-12-21T00:00:00</d:NEW_DATE>
+<d:BC_3MONTH m:type="Edm.Double">3.60</d:BC_3MONTH></m:properties>"""
+
+
+def answers(request: httpx.Request) -> httpx.Response:
+    if request.url.host == "home.treasury.gov":
+        return httpx.Response(200, text=TREASURY)
+    if request.url.path == "/files/company_tickers.json":
+        return httpx.Response(200, json={"0": {"cik_str": 7, "ticker": "ZZZZ", "title": "Zed"}})
+    if request.url.host == "data.sec.gov":
+        return httpx.Response(200, json={"sic": "1311", "sicDescription": "Crude petroleum"})
+    if request.headers.get("authorization") != "Token good-key":
+        return httpx.Response(401)
+    return httpx.Response(200, json=[{"date": "2026-12-22T00:00:00.000Z", "close": 12.5}])
+
+
+def test_refresh_uses_each_source(person, web):
+    web.answer = answers
+    client = person("ada@example.com")
+    load(client, "Symbol,Quantity,Price\nZZZZ,10,10\n", as_of="2026-12-21")
+    client.patch("/api/book/preferences", json={"tiingo_key": "good-key"})
+    report = client.post("/api/book/refresh").json()
+    assert all(step["ok"] for step in report.values()), report
+    row = client.get("/api/book/positions").json()[0]
+    assert (row["sector"], row["price"], row["value"]) == ("Energy", "12.5", "125.00")
+
+
+def test_refresh_reports_what_failed_and_keeps_the_rest(person, web):
+    client = person("ada@example.com")
+    load(client)
+    report = client.post("/api/book/refresh").json()
+    assert report["rates"]["ok"] is False
+    assert "Tiingo key" in report["prices"]["detail"]
+    web.answer = answers
+    client.patch("/api/book/preferences", json={"tiingo_key": "bad-key"})
+    assert "did not accept" in client.post("/api/book/refresh").json()["prices"]["detail"]
+    assert client.get("/api/book/overview").json()["figures"]["net"] == "500.00"
+
+
+def test_the_tiingo_key_is_sealed_and_never_sent_back(app, person):
+    client = person("ada@example.com")
+    client.patch("/api/book/preferences", json={"tiingo_key": "good-key"})
+    assert client.get("/api/auth/me").json()["has_tiingo_key"] is True
+    assert "good-key" not in json.dumps([client.get("/api/auth/me").json(), client.get("/api/book/export").json()])
+    with app.state.engine.connect() as conn:
+        assert "good-key" not in conn.exec_driver_sql("SELECT tiingo_key FROM users").scalar()

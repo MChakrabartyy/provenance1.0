@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from unsum import sample
+from unsum.importing import rows, symbols, table
+from unsum.importing.text import Unreadable, day, number
+
+AS_OF = date(2026, 12, 22)
+
+
+def load(text: str, as_of: date = AS_OF) -> list[rows.Row]:
+    found = table.read(text)
+    return rows.check_table(found, found.kind, found.mapping, "Main", found.dated or as_of)
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [("$1,234.50", "1234.50"), ("(1,234.50)", "-1234.50"), ("-$2,356.00", "-2356.00"), ("12", "12")],
+)
+def test_numbers(text, value):
+    assert number(text) == Decimal(value)
+
+
+@pytest.mark.parametrize("text", ["--", "n/a", "", None])
+def test_blank_numbers(text):
+    assert number(text) is None
+
+
+@pytest.mark.parametrize("text", ["12abc", "1.2.3", "NaN5", "Infinity"])
+def test_unreadable_numbers_are_refused(text):
+    with pytest.raises(Unreadable):
+        number(text)
+
+
+@pytest.mark.parametrize("text", ["2026-12-22", "12/22/2026", "12/22/26"])
+def test_dates(text):
+    assert day(text) == AS_OF
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["NVDA 03/19/2027 180.00 C", "NVDA270319C00180000", "NVDA  270319C00180000", "-NVDA270319C180"],
+)
+def test_one_option_written_four_ways(text):
+    found = symbols.parse(text)
+    assert (found.kind, found.underlying, found.expiry) == ("option", "NVDA", date(2027, 3, 19))
+    assert (found.strike, found.right, found.multiplier) == (180, "call", 100)
+
+
+def test_a_bond_number_is_not_mistaken_for_a_share():
+    with pytest.raises(symbols.UnknownSymbol):
+        symbols.parse("91282CJN2")
+
+
+def test_title_lines_above_the_header_are_skipped_and_their_date_is_used():
+    text = '"Positions as of 04:35 PM ET, 11/30/2026"\n\nSymbol,Quantity,Price\nAAPL,1,100\n'
+    found = table.read(text)
+    assert (found.header_line, found.dated, found.kind) == (3, date(2026, 11, 30), table.POSITIONS)
+    assert load(text)[0].line == 4
+
+
+def test_something_that_is_not_a_table_is_refused():
+    with pytest.raises(table.NotATable):
+        table.read("Dear customer,\nyour statement is ready.\n")
+
+
+def test_a_value_that_disagrees_with_its_own_row_is_held_back():
+    row = load("Symbol,Quantity,Price,Market Value\nWMT,60,292.05,5841.00\n")[0]
+    assert (row.checked.status, row.checked.rule) == ("held", "value_mismatch")
+    kept = rows.check(row.fields, table.POSITIONS, "Main", AS_OF, accept_value=True)
+    assert kept.status == "ok"
+
+
+def test_a_price_is_worked_out_when_only_the_value_is_given():
+    row = load("Symbol,Quantity,Market Value\nAAPL,10,2413\n")[0]
+    assert Decimal(row.checked.data["price"]) == Decimal("241.3")
+
+
+def test_a_row_is_never_dropped_without_a_reason():
+    for item in sample.imports():
+        for row in item.rows:
+            assert row.checked.status == "ok" or row.checked.reason
+
+
+TRADES = "Date,Action,Symbol,Quantity,Price\n"
+
+
+@pytest.mark.parametrize(
+    ("line", "status", "rule"),
+    [
+        ("2026-12-01,YOU BOUGHT PINTEREST INC,PINS,10,30", "ok", None),
+        ("2026-12-01,Dividend,XOM,,", "ignored", None),
+        ("2027-06-01,Buy,XOM,1,100", "held", "future_date"),
+        ("2026-12-01,Buy,XOM,1,-5", "held", "bad_price"),
+        ("2026-12-01,Buy,XOM,1,", "held", "missing"),
+        ("2026-12-01,Fiddle,XOM,1,100", "held", "needs_you"),
+        ("2026-12-01,Assigned,XOM,100,", "held", "needs_you"),
+        ("2026-12-20,Buy,NVDA 12/18/2026 180.00 C,1,5", "held", "expired"),
+    ],
+)
+def test_trade_rows(line, status, rule):
+    checked = load(TRADES + line + "\n")[0].checked
+    assert (checked.status, checked.rule) == (status, rule), checked.reason
+
+
+def test_a_sale_is_negative_however_the_file_writes_it():
+    for quantity in ("5", "-5"):
+        assert load(f"{TRADES}2026-12-01,Sell,XOM,{quantity},100\n")[0].checked.data["quantity"] == "-5"
+
+
+def test_two_identical_trades_in_one_file_are_both_kept():
+    line = "2026-12-01,Buy,XOM,1,100\n"
+    keys = [r.trade_key for r in load(TRADES + line + line)]
+    assert len(set(keys)) == 2
+    assert keys == [r.trade_key for r in load(TRADES + line + line)]
