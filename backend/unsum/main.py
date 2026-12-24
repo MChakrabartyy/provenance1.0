@@ -88,8 +88,9 @@ def create_app(settings: config.Settings | None = None, http: httpx.Client | Non
         return JSONResponse({"detail": text}, 422)
 
     @app.get("/api/health", tags=["Service"])
-    def health() -> dict[str, Any]:
-        return {"ok": True, "accounts": settings.accounts_enabled}
+    def health(request: Request) -> dict[str, Any]:
+        """`session` says only that a login cookie was sent, not that it is still good."""
+        return {"ok": True, "accounts": settings.accounts_enabled, "session": accounts.COOKIE in request.cookies}
 
     app.include_router(routes(sample_portfolio), prefix="/api/sample", tags=["Sample portfolio"])
     app.include_router(routes(own_portfolio), prefix="/api/book", tags=["Your portfolio"])

@@ -34,7 +34,7 @@ def test_the_sample_works_without_a_database(without_database):
         assert without_database.get(f"/api/sample/{path}").status_code == 200, path
     refused = without_database.post("/api/auth/login", json={"email": "a@example.com", "password": "x"})
     assert refused.status_code == 503
-    assert without_database.get("/api/health").json() == {"ok": True, "accounts": False}
+    assert without_database.get("/api/health").json() == {"ok": True, "accounts": False, "session": False}
 
 
 def test_a_total_can_be_followed_down_to_the_line_in_the_file(without_database):
@@ -45,6 +45,13 @@ def test_a_total_can_be_followed_down_to_the_line_in_the_file(without_database):
         path.append(node["children"][0]["key"])
         node = without_database.get("/api/sample/working", params={"measure": "net", "path": path}).json()
     assert node["lines"][0]["file"].endswith(".csv")
+
+
+def test_the_example_on_the_front_page_is_still_true(without_database):
+    """frontend/src/pages/landing.tsx names this position and rounds these two amounts."""
+    rows = without_database.get("/api/sample/positions").json()
+    found = next(r for r in rows if r["symbol"] == "NVDA Mar 19 2027 180 call")
+    assert (found["quantity"], found["value"], found["exposure"]) == ("6", "7560.00", "49326.38")
 
 
 def test_every_position_opens(without_database):

@@ -68,8 +68,10 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
             if p.value is not None and p.holding.instrument.kind != "cash":
                 shown_value[p.name] = shown_value.get(p.name, Decimal(0)) + p.value.value
         names = rows(lambda p: p.name)
+        sector_of = {p.name: p.sector for p in book.positions}
         for row in names:
             row["value"] = show.amount(shown_value.get(row["name"]))
+            row["sector"] = sector_of[row["name"]]
         return {
             "empty": False,
             "as_of": book.as_of,
