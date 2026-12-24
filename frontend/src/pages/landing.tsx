@@ -1,10 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { get, type HeldRow, type Position, type PositionDetail, post, type ScenarioResult, useLoad } from "../api";
+import {
+  get,
+  type HeldRow,
+  type Overview,
+  type Position,
+  type PositionDetail,
+  post,
+  type ScenarioResult,
+  useLoad,
+} from "../api";
+import { SampleBook } from "../book";
 import { dollars, plain } from "../format";
 import { useSession } from "../session";
 import { Bar, extent, Loading, Money, useTitle } from "../ui";
 import { SourceLine, Working } from "../working";
+import { Panels } from "./overview";
 
 // The backend tests check that the sample still holds this position at these two amounts.
 const EXAMPLE = "NVDA Mar 19 2027 180 call";
@@ -17,39 +28,85 @@ export function LandingPage() {
   return (
     <main id="main" className="landing">
       <section className="hero">
+        <h1>See your real exposure across every brokerage account</h1>
         <div>
-          <h1>
-            Your broker shows ${SHOWN}. You are carrying <mark>${CARRIED}</mark>.
-          </h1>
           <p>
-            Same six NVDA calls, two honest numbers. The first is their price. The second is how much NVDA stock they
-            move like. Unsum reads the files your brokers export, adds up the second kind across every account, and
-            opens any total into the sum behind it.
+            Unsum reads the CSV files your brokers export, counts each option as the shares it behaves like, and shows
+            the arithmetic behind every total.
           </p>
           <div className="buttons">
-            <Link className="button" to="/sample">
-              Open the sample portfolio
-            </Link>
             {accounts && (
-              <Link className="button quiet" to={me ? "/book" : "/signup"}>
-                {me ? "Your portfolio" : "Start your own"}
+              <Link className="button" to={me ? "/book" : "/signup"}>
+                {me ? "Your portfolio" : "Create a free account"}
               </Link>
             )}
+            <Link className={accounts ? "button quiet" : "button"} to="/sample">
+              Open the sample account
+            </Link>
           </div>
+        </div>
+      </section>
+      <Preview />
+      <section className="pair">
+        <div>
+          <h2>
+            A ${SHOWN} option position can move like ${CARRIED} of stock
+          </h2>
+          <p>
+            Your broker lists these six NVIDIA calls at their own price. When NVIDIA moves, they gain and lose like 287
+            shares. Unsum adds up that second number across accounts, where one large bet is easy to miss.
+          </p>
+          <p>Press any line to open it. It ends at the row in the file it came from.</p>
         </div>
         <Example />
       </section>
       <Crash />
       <HeldBack />
-      <section className="plain">
-        <h2>What it costs, and what it keeps</h2>
-        <p>
-          It is free. Prices come from your own files, so there is no data feed to pay for. Unsum never asks for a broker
-          login, never places a trade and never tells you what to buy. You can take out everything it holds about you,
-          or delete it, from Settings. <Link to="/privacy">What is stored</Link>
-        </p>
+      <section className="facts">
+        <div>
+          <h3>Your files, your prices</h3>
+          <p>
+            Positions and trade history both work. Unsum matches the columns, shows you how it read each line, and saves
+            nothing until you agree.
+          </p>
+        </div>
+        <div>
+          <h3>No broker login</h3>
+          <p>
+            Unsum never asks for one, and it cannot place a trade. You can download or delete everything it holds.{" "}
+            <Link to="/privacy">What is stored</Link>
+          </p>
+        </div>
+        <div>
+          <h3>Free, with an API</h3>
+          <p>
+            Read your exposure from a spreadsheet or a script with a read-only token.{" "}
+            <Link to="/developers">API guide</Link>
+          </p>
+        </div>
       </section>
     </main>
+  );
+}
+
+/** The real overview on the sample account. The whole picture is one link to it. */
+function Preview() {
+  const { data } = useLoad<Overview>("/sample/overview");
+  return (
+    <div className="preview">
+      <Link to="/sample" aria-label="Open the sample account">
+        <div className="frame" inert>
+          {data ? (
+            <SampleBook overview={data}>
+              <Panels />
+            </SampleBook>
+          ) : (
+            <Loading what="the sample account" />
+          )}
+        </div>
+      </Link>
+      <p>A sample account. Its holdings and prices are invented.</p>
+    </div>
   );
 }
 
@@ -63,11 +120,10 @@ function Example() {
       .then(setDetail, () => setFailed(true));
   }, []);
   return (
-    <div className="example">
-      {failed && <p>The example could not be loaded. The sample portfolio has it too.</p>}
+    <div className="example panel">
+      {failed && <p>The example could not be loaded. The sample account has it too.</p>}
       {!detail && !failed && <Loading what="the example" />}
       {detail?.working.exposure && <Working node={detail.working.exposure} at={["delta"]} />}
-      {detail && <p className="hint">Press any line. This is the real calculation, on a made-up portfolio.</p>}
     </div>
   );
 }
@@ -91,11 +147,11 @@ function Crash() {
   const shown = rows.length > 7 ? [...rows.slice(0, 5), ...rows.slice(-2)] : rows;
   const { low, high } = extent(rows.map((n) => n.result));
   return (
-    <section className="crash">
+    <section className="pair">
       <div>
-        <h2>Find out what a bad day costs before it happens</h2>
+        <h2>Try a bad day before it happens</h2>
         <p>
-          Move the market, one sector or one company. Unsum values every option again at the new price, so you see what
+          Move the market, one sector or one company. Every option is valued again at the new price, so you see what
           your puts would really give back.
         </p>
         <div className="presets" role="group" aria-label="How far the market falls">
@@ -111,30 +167,32 @@ function Crash() {
             </button>
           ))}
         </div>
+      </div>
+      <div className="panel">
         {result && (
-          <p className="outcome down" aria-live="polite">
-            {dollars(result.result)}
-          </p>
+          <>
+            <p className="working-total" aria-live="polite">
+              <span>What the sample account would lose, with its largest losses and gains</span>
+              <strong className="down">{dollars(result.result)}</strong>
+            </p>
+            <table className="ledger">
+              <tbody>
+                {shown.map((n) => (
+                  <tr key={n.name}>
+                    <th scope="row">{n.name}</th>
+                    <td className="wide">
+                      <Bar value={n.result} low={low} high={high} label={`${n.name}: ${dollars(n.result)}`} />
+                    </td>
+                    <td className="number">
+                      <Money value={n.result} plus />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
       </div>
-      {result && (
-        <table className="ledger tight">
-          <caption>Largest losses and gains in the sample</caption>
-          <tbody>
-            {shown.map((n) => (
-              <tr key={n.name}>
-                <th scope="row">{n.name}</th>
-                <td className="wide">
-                  <Bar value={n.result} low={low} high={high} label={`${n.name}: ${dollars(n.result)}`} />
-                </td>
-                <td className="number">
-                  <Money value={n.result} plus />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
     </section>
   );
 }
@@ -143,18 +201,22 @@ function HeldBack() {
   const { data } = useLoad<HeldRow[]>("/sample/held");
   const row = data?.find((r) => r.rule === "value_mismatch");
   return (
-    <section className="held-back">
-      <h2>It will not guess</h2>
-      <p>
-        Broker files have mistakes in them. When a row does not agree with itself, Unsum keeps it out of the totals and
-        shows it to you, instead of quietly picking a side.
-      </p>
-      {row && (
-        <>
-          <SourceLine line={{ row: row.id, file: row.file, line: row.line, text: row.text }} />
-          <p className="held-reason">{row.reason}.</p>
-        </>
-      )}
+    <section className="pair">
+      <div>
+        <h2>Mistakes in a file stay out of your totals</h2>
+        <p>
+          This row counts 60 Walmart shares after a 3-for-1 split, at the price from before it. Unsum holds the row back
+          and asks you, instead of quietly picking a side.
+        </p>
+      </div>
+      <div className="panel">
+        {row && (
+          <>
+            <p className="held-reason">{row.reason}.</p>
+            <SourceLine line={{ row: row.id, file: row.file, line: row.line, text: row.text }} />
+          </>
+        )}
+      </div>
     </section>
   );
 }

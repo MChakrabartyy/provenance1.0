@@ -80,6 +80,11 @@ def test_a_price_is_worked_out_when_only_the_value_is_given():
     assert Decimal(row.checked.data["price"]) == Decimal("241.3")
 
 
+def test_a_company_the_list_does_not_know_keeps_the_name_in_the_file():
+    row = load("Symbol,Description,Quantity,Price\nZZZZ,ZED INDUSTRIES INC,10,5\n")[0]
+    assert row.checked.data["title"] == "ZED INDUSTRIES INC"
+
+
 def test_a_row_is_never_dropped_without_a_reason():
     for item in sample.imports():
         for row in item.rows:

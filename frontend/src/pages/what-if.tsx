@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, call, dataChanged, post, type ScenarioResult, type Shock, useAction, useLoad } from "../api";
-import { NothingYet, useBook, useDated } from "../book";
+import { NothingYet, PageHead, useBook, useDated } from "../book";
 import { dollars, plain, toFraction, toPercent } from "../format";
 import { Bar, Confirm, extent, Failed, Loading, Money, Problem, useTitle } from "../ui";
 import { Working } from "../working";
@@ -13,7 +13,7 @@ interface Draft {
 
 const PRESETS: [string, Draft][] = [
   ["Everything falls 10%", { market: "-10", volatility: "0", moves: [] }],
-  ["A crash: down 25%, volatility up 20 points", { market: "-25", volatility: "20", moves: [] }],
+  ["Down 25%, volatility up 20 points", { market: "-25", volatility: "20", moves: [] }],
   ["Only technology falls 20%", { market: "0", volatility: "0", moves: [{ kind: "sectors", name: "Technology", percent: "-20" }] }],
   ["Everything rises 10%", { market: "10", volatility: "0", moves: [] }],
 ];
@@ -73,7 +73,7 @@ export function WhatIfPage() {
   if (overview.empty) return <NothingYet>Import a file, and you can see what a bad day would cost.</NothingYet>;
   return (
     <>
-      <h1>What if</h1>
+      <PageHead title="What if" />
       <p className="lead">Options are valued again at the new prices, because they do not rise and fall in a straight line.</p>
       <div className="presets">
         {PRESETS.map(([name, preset]) => (
@@ -84,7 +84,7 @@ export function WhatIfPage() {
       </div>
       <div className="split">
         <Moves draft={draft} change={setDraft} />
-        <div aria-live="polite">
+        <div className="panel" aria-live="polite">
           {typeof shock === "string" && <Problem text={shock} />}
           {error && <Failed error={error} />}
           {!result && !error && <Loading what="the result" />}
@@ -92,7 +92,7 @@ export function WhatIfPage() {
         </div>
       </div>
       {result && !error && (
-        <section>
+        <section className="panel">
           <h2>How that was made</h2>
           <Working node={result.working} />
         </section>
@@ -109,7 +109,7 @@ function Moves({ draft, change }: { draft: Draft; change: (draft: Draft) => void
   const setMove = (index: number, percent: string) =>
     change({ ...draft, moves: draft.moves.map((m, i) => (i === index ? { ...m, percent } : m)) });
   return (
-    <form className="moves" onSubmit={(event) => event.preventDefault()}>
+    <form className="moves panel" onSubmit={(event) => event.preventDefault()}>
       <Move label="Every share price" value={draft.market} onChange={(market) => change({ ...draft, market })} />
       {draft.moves.map((move, i) => (
         <Move

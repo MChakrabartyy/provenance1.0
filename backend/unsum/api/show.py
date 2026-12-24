@@ -9,6 +9,7 @@ from unsum.engine.book import Book, Position, Problem
 from unsum.engine.trace import Node
 from unsum.engine.types import SourceLine
 from unsum.portfolio import StoredRow
+from unsum.reference import known_titles
 
 
 def amount(value: Decimal | None) -> str | None:
@@ -47,14 +48,22 @@ def problem(p: Problem) -> dict[str, Any]:
     }
 
 
+def title(p: Position) -> str | None:
+    """The company or fund in words. The bundled name reads better than a broker's capitals."""
+    return known_titles().get(p.name) or p.holding.title
+
+
 def position(p: Position, worth: Decimal) -> dict[str, Any]:
     exposure = p.exposure.value if p.exposure else None
     instrument = p.holding.instrument
+    gain = p.gain.value if p.gain else None
+    cost = abs(p.value.value - gain) if p.value and gain is not None else Decimal(0)
     return {
         "id": p.id,
         "account": p.holding.account,
         "symbol": instrument.symbol,
         "name": p.name,
+        "title": title(p),
         "kind": instrument.kind,
         "sector": p.sector,
         "quantity": amount(p.holding.quantity),
@@ -63,7 +72,8 @@ def position(p: Position, worth: Decimal) -> dict[str, Any]:
         "value": amount(p.value.value) if p.value else None,
         "exposure": amount(exposure),
         "share_of_worth": percent(exposure, worth),
-        "gain": amount(p.gain.value) if p.gain else None,
+        "gain": amount(gain),
+        "gain_percent": percent(gain, cost),
         "delta": amount(p.delta),
     }
 

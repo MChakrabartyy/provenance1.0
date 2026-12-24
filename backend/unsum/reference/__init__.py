@@ -1,4 +1,4 @@
-"""Sectors for widely held symbols, so most portfolios are classified without a lookup."""
+"""Sectors and names for widely held symbols, so most portfolios need no lookup."""
 
 import csv
 from functools import cache
@@ -23,6 +23,16 @@ SECTORS = (
 
 
 @cache
-def known_sectors() -> dict[str, str]:
+def _known() -> tuple[dict[str, str], ...]:
     with (Path(__file__).parent / "sectors.csv").open(newline="") as f:
-        return {row["symbol"]: row["sector"] for row in csv.DictReader(f)}
+        return tuple(csv.DictReader(f))
+
+
+@cache
+def known_sectors() -> dict[str, str]:
+    return {row["symbol"]: row["sector"] for row in _known()}
+
+
+@cache
+def known_titles() -> dict[str, str]:
+    return {row["symbol"]: row["title"] for row in _known()}

@@ -77,6 +77,7 @@ class Holding:
     price: Price | None
     average_cost: Decimal | None = None
     realized: Decimal | None = None
+    title: str | None = None  # the company or fund, as the file names it
     lines: tuple[SourceLine, ...] = ()
 
 

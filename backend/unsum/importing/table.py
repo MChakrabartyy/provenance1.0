@@ -33,6 +33,7 @@ ALIASES: dict[str, tuple[str, ...]] = {
         "costbasisshare",
     ),
     "total_cost": ("costbasistotal", "costbasis", "totalcost", "totalcostbasis", "bookvalue"),
+    "description": ("description", "securitydescription", "securityname", "companyname", "name"),
     "account": ("accountname", "account", "accountnumber", "portfolio"),
     "sector": ("sector", "gicssector"),
     "date": ("date", "tradedate", "rundate", "transactiondate", "activitydate", "time", "datetime", "executed"),
@@ -41,9 +42,11 @@ ALIASES: dict[str, tuple[str, ...]] = {
 }  # fmt: skip
 
 FIELDS = {
-    POSITIONS: ("symbol", "quantity", "price", "value", "average_cost", "total_cost", "account", "sector"),
+    POSITIONS: (
+        "symbol", "quantity", "price", "value", "average_cost", "total_cost", "account", "sector", "description",
+    ),
     TRADES: ("date", "action", "symbol", "quantity", "price", "account", "trade_id"),
-}
+}  # fmt: skip
 REQUIRED = {POSITIONS: ("symbol", "quantity"), TRADES: ("date", "symbol", "quantity", "price")}
 
 

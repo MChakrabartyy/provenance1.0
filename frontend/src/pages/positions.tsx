@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { type Position, type PositionDetail, useLoad } from "../api";
-import { NothingYet, useBook, useDated } from "../book";
+import { NothingYet, PageHead, useBook, useDated } from "../book";
 import { day, dollars, plain, show } from "../format";
 import { Failed, Loading, Money, Pick, useTitle } from "../ui";
 import { Lines, Working } from "../working";
@@ -9,11 +9,18 @@ import { Lines, Working } from "../working";
 type Column = "symbol" | "quantity" | "value" | "exposure" | "gain";
 
 export function PositionsPage() {
-  const { overview, base, to } = useBook();
+  const { overview, to } = useBook();
   useTitle("Positions");
   const { data, error, reload } = useLoad<Position[]>(useDated("/positions"));
   const [search, setSearch] = useState("");
-  const [account, setAccount] = useState("");
+  const [params, setParams] = useSearchParams();
+  const account = params.get("account") ?? "";
+  const setAccount = (name: string) => {
+    const next = new URLSearchParams(params);
+    if (name) next.set("account", name);
+    else next.delete("account");
+    setParams(next, { replace: true });
+  };
   const [sort, setSort] = useState<Column>("exposure");
   const csv = useDated("/positions.csv");
 
@@ -25,7 +32,7 @@ export function PositionsPage() {
   const wanted = search.trim().toLowerCase();
   const shown = data
     .filter((p) => !account || p.account === account)
-    .filter((p) => !wanted || `${p.symbol} ${p.sector}`.toLowerCase().includes(wanted))
+    .filter((p) => !wanted || `${p.symbol} ${p.title ?? ""} ${p.sector}`.toLowerCase().includes(wanted))
     .sort((a, b) =>
       sort === "symbol"
         ? a.symbol.localeCompare(b.symbol)
@@ -40,12 +47,11 @@ export function PositionsPage() {
   );
   return (
     <>
-      <div className="title-row">
-        <h1>Positions</h1>
+      <PageHead title="Positions">
         <a className="button quiet" href={`/api${csv}`} download>
           Download CSV
         </a>
-      </div>
+      </PageHead>
       <div className="filters">
         <div className="field">
           <label htmlFor="search">Find</label>
@@ -61,7 +67,8 @@ export function PositionsPage() {
       {shown.length === 0 ? (
         <p>No position matches that.</p>
       ) : (
-        <table className="ledger">
+        <div className="panel">
+        <table className="ledger positions">
           <thead>
             <tr>
               {head("symbol", "Position", "")}
@@ -72,32 +79,43 @@ export function PositionsPage() {
               {head("value", "Value")}
               {head("exposure", "Exposure")}
               {head("gain", "Gain", "number narrow-hide")}
+              <th scope="col" className="number narrow-hide">
+                Gain %
+              </th>
+              <th scope="col" className="number narrow-hide">
+                Of net worth
+              </th>
             </tr>
           </thead>
           <tbody>
             {shown.map((p) => (
               <tr key={p.id}>
                 <th scope="row">
-                  <Link to={to(`/positions/${p.id}`)}>{p.symbol}</Link>
-                  <small>{p.account}</small>
+                  <Link to={to(`/positions/${p.id}`)}>{p.kind === "stock" ? (p.title ?? p.symbol) : p.symbol}</Link>
+                  <small>
+                    {p.kind === "stock" && p.title ? `${p.symbol}, ` : ""}
+                    {p.account}
+                  </small>
                 </th>
                 <td className="number narrow-hide">{p.kind === "cash" ? "" : show(p.quantity, "quantity")}</td>
-                <td className="number narrow-hide">{p.price === null ? "" : plain(p.price)}</td>
+                <td className="number narrow-hide">{p.price === null ? "" : dollars(p.price)}</td>
                 <td className="number">
                   <Money value={p.value} />
                 </td>
                 <td className="number">{p.kind === "cash" ? "" : <Money value={p.exposure} />}</td>
                 <td className="number narrow-hide">{p.gain === null ? "" : <Money value={p.gain} plus />}</td>
+                <td className="number narrow-hide">{p.gain_percent === null ? "" : `${plain(p.gain_percent)}%`}</td>
+                <td className="number narrow-hide">{p.share_of_worth === null ? "" : `${plain(p.share_of_worth)}%`}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
       <p className="hint">
         Exposure is what a position moves like. For shares it is their value. For options it is the value of the shares
         they behave like. <Link to="/how#options">How that is worked out</Link>
       </p>
-      {base === "/sample" && <p className="hint">Open a position to see every step, down to the line in the file.</p>}
     </>
   );
 }
@@ -115,8 +133,9 @@ export function PositionPage() {
       <p className="back">
         <Link to={to("/positions")}>All positions</Link>
       </p>
-      <h1>{data.symbol}</h1>
+      <h1>{data.kind === "stock" ? (data.title ?? data.symbol) : data.symbol}</h1>
       <p className="lead">
+        {data.kind === "stock" && data.title ? `${data.symbol}, ` : ""}
         {data.account} account, {data.sector}
         {data.price && data.price_date && `, ${dollars(data.price)} on ${day(data.price_date)}`}
       </p>
@@ -127,19 +146,19 @@ export function PositionPage() {
       ))}
       <div className="workings">
         {working.exposure && (
-          <section>
+          <section className="panel">
             <h2>What it moves like</h2>
             <Working node={working.exposure} at={["delta"]} />
           </section>
         )}
         {working.value && (
-          <section>
+          <section className="panel">
             <h2>What it is worth</h2>
             <Working node={working.value} />
           </section>
         )}
         {working.gain && (
-          <section>
+          <section className="panel">
             <h2>What you have made on it</h2>
             <Working node={working.gain} />
             {data.realized && Number(data.realized) !== 0 && (

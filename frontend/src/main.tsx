@@ -1,4 +1,4 @@
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/archivo";
 import "./styles.css";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,6 +17,7 @@ import { PositionPage, PositionsPage } from "./pages/positions";
 import { SettingsPage } from "./pages/settings";
 import { WhatIfPage } from "./pages/what-if";
 import { SessionProvider, useSession } from "./session";
+import { Shell } from "./shell";
 
 function Header() {
   const { me, accounts, check } = useSession();
@@ -31,39 +32,73 @@ function Header() {
       <nav aria-label="Site">
         <Link to="/sample">Sample</Link>
         {me && <Link to="/book">Your portfolio</Link>}
-        <Link to="/how">How it works</Link>
-        {me && <Link to="/settings">Settings</Link>}
+        <Link className="narrow-hide" to="/how">
+          How it works
+        </Link>
+        <Link className="narrow-hide" to="/developers">
+          API
+        </Link>
         {me && (
           <button type="button" className="link" onClick={() => void post("/auth/logout").finally(check)}>
             Log out
           </button>
         )}
         {me === null && accounts && <Link to="/login">Log in</Link>}
+        {me === null && accounts && (
+          <Link className="button" to="/signup">
+            Sign up
+          </Link>
+        )}
       </nav>
     </header>
   );
 }
 
-function Site() {
+/** Goes to the part of a page named after the # in its address, once that part has loaded. */
+function useAnchors() {
   const { hash, pathname } = useLocation();
   useEffect(() => {
     if (!hash) return;
     const go = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 150);
     return () => clearTimeout(go);
   }, [hash, pathname]);
+}
+
+function Site() {
+  useAnchors();
   return (
     <>
       <Header />
       <Outlet />
       <footer className="foot">
-        <p>Unsum is a calculator, not financial advice.</p>
-        <nav aria-label="More">
+        <div>
+          <Link className="name" to="/">
+            Unsum
+          </Link>
+          <p>A calculator, not financial advice.</p>
+        </div>
+        <nav aria-label="Product">
+          <h2>Product</h2>
+          <Link to="/sample">Sample account</Link>
           <Link to="/how">How it is worked out</Link>
-          <Link to="/developers">API</Link>
           <Link to="/privacy">Privacy</Link>
-          <a href="https://github.com/MChakrabartyy/provenance1.0">Source</a>
+        </nav>
+        <nav aria-label="Developers">
+          <h2>Developers</h2>
+          <Link to="/developers">API guide</Link>
+          <a href="https://github.com/MChakrabartyy/provenance1.0">Source code</a>
         </nav>
       </footer>
+      <ScrollRestoration />
+    </>
+  );
+}
+
+function App() {
+  useAnchors();
+  return (
+    <>
+      <Outlet />
       <ScrollRestoration />
     </>
   );
@@ -86,20 +121,32 @@ const router = createBrowserRouter([
     element: <Site />,
     children: [
       { path: "/", element: <LandingPage /> },
+      { path: "/signup", element: <SignUpPage /> },
+      { path: "/login", element: <LogInPage /> },
+      { path: "/recover", element: <RecoverPage /> },
+      { path: "/how", element: <HowPage /> },
+      { path: "/developers", element: <DevelopersPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+  {
+    element: <App />,
+    children: [
       { path: "/sample", element: <BookLayout key="sample" base="/sample" />, children: portfolio },
       {
         path: "/book",
         element: <BookLayout key="book" base="/book" />,
         children: [...portfolio, { path: "import", element: <ImportPage /> }],
       },
-      { path: "/signup", element: <SignUpPage /> },
-      { path: "/login", element: <LogInPage /> },
-      { path: "/recover", element: <RecoverPage /> },
-      { path: "/settings", element: <SettingsPage /> },
-      { path: "/how", element: <HowPage /> },
-      { path: "/developers", element: <DevelopersPage /> },
-      { path: "/privacy", element: <PrivacyPage /> },
-      { path: "*", element: <NotFoundPage /> },
+      {
+        path: "/settings",
+        element: (
+          <Shell base="/book">
+            <SettingsPage />
+          </Shell>
+        ),
+      },
     ],
   },
 ]);

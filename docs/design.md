@@ -31,7 +31,8 @@ backend/
 ```
 
 The sample portfolio goes through the same importer and engine as a real one, held in memory, so it
-works with no database and no account.
+works with no database and no account. It covers twelve month ends, so the history chart and the changes
+page have something real to work on. The site says once, beside the account, that it is invented.
 
 ## Choices
 

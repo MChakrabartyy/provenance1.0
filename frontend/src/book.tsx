@@ -1,10 +1,11 @@
 /** What every portfolio page shares: which portfolio, which date, and the working docked beside it. */
 
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
-import { Link, NavLink, Navigate, Outlet, useSearchParams } from "react-router";
+import { Link, Navigate, Outlet, useSearchParams } from "react-router";
 import { type Measure, type Overview, useLoad } from "./api";
 import { day } from "./format";
 import { useSession } from "./session";
+import { Shell } from "./shell";
 import { Failed, Loading } from "./ui";
 import { TotalWorking } from "./working";
 
@@ -32,15 +33,6 @@ export function useDated(path: string): string {
   const { base, on } = useBook();
   return `${base}${path}${on ? `?as_of=${on}` : ""}`;
 }
-
-const PAGES = [
-  ["", "Overview"],
-  ["/positions", "Positions"],
-  ["/what-if", "What if"],
-  ["/limits", "Limits"],
-  ["/changes", "Changes"],
-  ["/files", "Files"],
-] as const;
 
 /** A number that opens its working beside the page. */
 export function Opens({ show, at = [], children }: { show: Measure; at?: string[]; children: ReactNode }) {
@@ -108,52 +100,16 @@ function Docked() {
 export function BookLayout({ base }: { base: Book["base"] }) {
   const mine = base === "/book";
   const { me, accounts } = useSession();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const on = params.get("on") ?? "";
   const ready = !mine || Boolean(me);
   const { data, error, reload } = useLoad<Overview>(ready ? `${base}/overview${on ? `?as_of=${on}` : ""}` : null);
 
   if (mine && me === null) return accounts ? <Navigate to="/login" replace /> : <Navigate to="/sample" replace />;
   const to = (path: string) => `${base}${path}${on ? `?on=${on}` : ""}`;
-  const latest = data?.dates?.at(-1);
-
   return (
-    <div className="book">
-      <div className="book-bar">
-        <nav aria-label="Portfolio">
-          {PAGES.map(([path, name]) => (
-            <NavLink key={path} to={to(path)} end={path === ""}>
-              {name}
-            </NavLink>
-          ))}
-        </nav>
-        {data && !data.empty && (
-          <label className="as-of">
-            As of
-            <select
-              value={on || latest}
-              onChange={(event) => {
-                const next = new URLSearchParams(params);
-                if (event.target.value === latest) next.delete("on");
-                else next.set("on", event.target.value);
-                setParams(next);
-              }}
-            >
-              {[...data.dates].reverse().map((date) => (
-                <option key={date} value={date}>
-                  {day(date)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      {!mine && (
-        <p className="sample-note">
-          This is a made-up portfolio, imported from made-up broker files.{" "}
-          {accounts && <Link to={me ? "/book" : "/signup"}>{me ? "Go to your own" : "Start your own"}</Link>}
-        </p>
-      )}
+    <Shell base={base} on={on} holdings={data?.accounts}>
+      {!mine && <p className="sample-note">Sample account. The holdings and prices are invented.</p>}
       {error && <Failed error={error} retry={reload} />}
       {!data && !error && <Loading what="the portfolio" />}
       {data && (
@@ -166,6 +122,47 @@ export function BookLayout({ base }: { base: Book["base"] }) {
           </div>
         </Context>
       )}
+    </Shell>
+  );
+}
+
+/** Lets the start page show pieces of the sample portfolio. */
+export function SampleBook({ overview, children }: { overview: Overview; children: ReactNode }) {
+  const to = (path: string) => `/sample${path}`;
+  return <Context value={{ base: "/sample", mine: false, on: "", overview, to }}>{children}</Context>;
+}
+
+/** A page's title, with its own buttons and the date it describes. */
+export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+  const { overview, on } = useBook();
+  const [params, setParams] = useSearchParams();
+  const latest = overview.dates?.at(-1);
+  return (
+    <div className="page-head">
+      <h1>{title}</h1>
+      <div className="page-actions">
+        {children}
+        {!overview.empty && (
+          <label className="as-of">
+            As of
+            <select
+              value={on || latest}
+              onChange={(event) => {
+                const next = new URLSearchParams(params);
+                if (event.target.value === latest) next.delete("on");
+                else next.set("on", event.target.value);
+                setParams(next);
+              }}
+            >
+              {[...overview.dates].reverse().map((date) => (
+                <option key={date} value={date}>
+                  {day(date)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {
   useAction,
   useLoad,
 } from "../api";
-import { useBook, useDated } from "../book";
+import { PageHead, useBook, useDated } from "../book";
 import { count, day } from "../format";
 import { Raw } from "../working";
 import { Confirm, Failed, Field, Loading, Problem, useTitle } from "../ui";
@@ -33,6 +33,7 @@ export const FIELD: Record<string, string> = {
   total_cost: "Total cost",
   account: "Account",
   sector: "Sector",
+  description: "Description",
   date: "Date",
   action: "Action",
   trade_id: "Trade number",
@@ -54,14 +55,13 @@ export function FilesPage() {
   if (!data) return <Loading what="files" />;
   return (
     <>
-      <div className="title-row">
-        <h1>Files</h1>
+      <PageHead title="Files">
         {mine && (
           <Link className="button" to="/book/import">
             Import a file
           </Link>
         )}
-      </div>
+      </PageHead>
       {overview.held > 0 && (
         <p className="notice">
           {count(overview.held, "row")} held back. <Link to={to("/held")}>{mine ? "Look at them" : "See why"}</Link>
@@ -69,30 +69,55 @@ export function FilesPage() {
       )}
       <Problem text={failed} />
       {data.length === 0 && <p>No files yet. Export a CSV from your broker and import it here.</p>}
-      {data.map((file) => (
-        <article key={file.id} className="file">
-          <h2>
-            <Link to={to(`/files/${file.id}`)}>{file.filename}</Link>
-          </h2>
-          <p>
-            {file.kind === "trades" ? "Trades up to" : "Positions on"} {day(file.as_of)}, {file.accounts.join(" and ")}
-          </p>
-          <p>{tally(file.counts)}</p>
-          {mine && (
-            <Confirm
-              sure="Take this file and its rows out?"
-              onYes={() =>
-                void run(async () => {
-                  await call("DELETE", `/book/imports/${file.id}`);
-                  dataChanged();
-                })
-              }
-            >
-              Undo import
-            </Confirm>
-          )}
-        </article>
-      ))}
+      {data.length > 0 && (
+        <div className="panel">
+          <table className="ledger files">
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Covers</th>
+                <th scope="col" className="narrow-hide">
+                  Accounts
+                </th>
+                <th scope="col" className="narrow-hide">
+                  Lines
+                </th>
+                {mine && <td />}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((file) => (
+                <tr key={file.id} className="file">
+                  <th scope="row">
+                    <Link to={to(`/files/${file.id}`)}>{file.filename}</Link>
+                  </th>
+                  <td>
+                    {file.kind === "trades" ? "Trades to " : ""}
+                    {day(file.as_of)}
+                  </td>
+                  <td className="narrow-hide">{file.accounts.join(", ")}</td>
+                  <td className="narrow-hide">{tally(file.counts)}</td>
+                  {mine && (
+                    <td className="number">
+                      <Confirm
+                        sure="Take this file and its rows out?"
+                        onYes={() =>
+                          void run(async () => {
+                            await call("DELETE", `/book/imports/${file.id}`);
+                            dataChanged();
+                          })
+                        }
+                      >
+                        Undo import
+                      </Confirm>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }
@@ -180,7 +205,7 @@ export function HeldPage() {
 }
 
 function Held({ row, mine }: { row: HeldRow; mine: boolean }) {
-  const editable = Object.keys(row.fields).filter((name) => name !== "account");
+  const editable = Object.keys(row.fields).filter((name) => name !== "account" && name !== "description");
   const [fields, setFields] = useState(row.fields);
   const { busy, error, run } = useAction();
   const send = (accept: boolean) =>

@@ -33,6 +33,19 @@ export interface Slice {
   share_of_worth: string | null;
   value?: string | null;
   sector?: string;
+  title?: string | null;
+}
+
+export interface Account {
+  name: string;
+  value: string;
+}
+
+/** The portfolio on one date. */
+export interface Point {
+  on: string;
+  value: string;
+  net: string;
 }
 
 export interface Problem {
@@ -51,6 +64,7 @@ export interface Overview {
   cash: string;
   sectors: Slice[];
   names: Slice[];
+  accounts: Account[];
   problems: Problem[];
   held: number;
 }
@@ -60,6 +74,7 @@ export interface Position {
   account: string;
   symbol: string;
   name: string;
+  title: string | null;
   kind: "stock" | "option" | "cash";
   sector: string;
   quantity: string;
@@ -69,6 +84,7 @@ export interface Position {
   exposure: string | null;
   share_of_worth: string | null;
   gain: string | null;
+  gain_percent: string | null;
   delta: string | null;
 }
 

@@ -4,8 +4,8 @@ Unsum reads the CSV files your brokers export and shows what you are really expo
 accounts, with options counted as the shares they behave like. Every number opens into the arithmetic behind
 it, down to the line in the file it came from.
 
-It is a calculator. It does not connect to a broker, place trades or give advice. The sample portfolio is
-made up.
+It is a calculator. It does not connect to a broker, place trades or give advice. The sample account is
+invented: `backend/scripts/make_sample.py` writes a year of files in the layouts brokers export.
 
 ## What is here
 

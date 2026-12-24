@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
-import { call, dataChanged, type Problem as Issue, type Slice, useAction } from "../api";
-import { NothingYet, Opens, useBook } from "../book";
-import { count, day, dollars, plain } from "../format";
+import { call, dataChanged, type Point, type Problem as Issue, type Slice, useAction, useLoad } from "../api";
+import { NothingYet, Opens, PageHead, useBook } from "../book";
+import { HistoryChart } from "../chart";
+import { count, day, dollars, plain, rounded } from "../format";
 import { Bar, extent, Money, Problem, useTitle } from "../ui";
 
 export function OverviewPage() {
@@ -19,73 +20,108 @@ export function OverviewPage() {
       </>
     );
   }
-  const { figures } = overview;
   return (
     <>
-      <h1 className="statement">
-        {dollars(figures.value)} that moves like <Opens show="net">{dollars(figures.net)}</Opens>
-      </h1>
+      <PageHead title="Overview" />
       <Attention />
-      <Figures />
-      <Companies names={overview.names} />
-      <Sectors sectors={overview.sectors} />
+      <Panels />
     </>
   );
 }
 
+/** The panels on their own, so the start page can show them too. */
+export function Panels() {
+  const { overview } = useBook();
+  return (
+    <div className="panels">
+      <Worth />
+      <Exposure />
+      <Companies names={overview.names} />
+      <Sectors sectors={overview.sectors} />
+    </div>
+  );
+}
+
+function Worth() {
+  const { overview, base } = useBook();
+  const { data } = useLoad<Point[]>(`${base}/history`);
+  const points = data?.filter((p) => p.on <= overview.as_of) ?? [];
+  const before = points.filter((p) => p.on < overview.as_of).at(-1);
+  const moved = before ? Number(overview.figures.value) - Number(before.value) : 0;
+  return (
+    <section className="panel worth-panel">
+      <h2>Net worth</h2>
+      <p className="big">
+        <Opens show="value">
+          <span className="money">
+            {dollars(overview.figures.value).split(".")[0]}
+            <span className="cents">.{overview.figures.value.split(".")[1] ?? "00"}</span>
+          </span>
+        </Opens>
+        {before && (
+          <span className={moved < 0 ? "since down" : "since"}>
+            {moved < 0 ? "" : "+"}
+            {rounded(String(moved))} since {day(before.on).replace(/, \d{4}$/, "")}
+          </span>
+        )}
+      </p>
+      <p className="legend">
+        <span>
+          <i className="key worth" /> Net worth
+        </span>
+        <span>
+          <i className="key net" /> Net exposure
+        </span>
+      </p>
+      {points.length > 1 ? (
+        <HistoryChart points={points} />
+      ) : (
+        data && <p className="hint">Import a file from another date and the line between them appears here.</p>
+      )}
+    </section>
+  );
+}
+
 /** Long, short and what they make, set out as the sum they are. */
-function Figures() {
+function Exposure() {
   const { overview } = useBook();
   const { figures } = overview;
+  const row = (label: string, show: "long" | "short" | "net" | "gross", total = false) => (
+    <div className={total ? "total" : undefined}>
+      <dt>{label}</dt>
+      <dd>
+        <Opens show={show}>
+          <Money value={figures[show]} />
+        </Opens>
+      </dd>
+    </div>
+  );
+  const more = Number(figures.net) - Number(figures.value);
   return (
-    <section className="figures" aria-label="Totals">
+    <section className="panel exposure-panel">
+      <h2>Exposure</h2>
+      <p className="finding">
+        {Math.abs(more) < 1
+          ? "Your portfolio moves in step with what it is worth."
+          : `Your portfolio moves like ${rounded(figures.net)} of stock, ${rounded(String(Math.abs(more)))} ${more > 0 ? "more" : "less"} than it is worth.`}
+      </p>
       <dl className="column">
-        <div>
-          <dt>Long exposure</dt>
-          <dd>
-            <Opens show="long">
-              <Money value={figures.long} />
-            </Opens>
-          </dd>
-        </div>
-        <div>
-          <dt>Short exposure</dt>
-          <dd>
-            <Opens show="short">
-              <Money value={figures.short} />
-            </Opens>
-          </dd>
-        </div>
-        <div className="total">
-          <dt>Net exposure</dt>
-          <dd>
-            <Opens show="net">
-              <Money value={figures.net} />
-            </Opens>
-          </dd>
-        </div>
+        {row("Long", "long")}
+        {row("Short", "short")}
+        {row("Net", "net", true)}
       </dl>
       <dl className="column">
+        {row("Gross, long and short together", "gross")}
         <div>
-          <dt>Net worth, with {dollars(overview.cash)} in cash</dt>
-          <dd>
-            <Opens show="value">
-              <Money value={figures.value} />
-            </Opens>
-          </dd>
-        </div>
-        <div>
-          <dt>Gross exposure, long and short together</dt>
-          <dd>
-            <Opens show="gross">
-              <Money value={figures.gross} />
-            </Opens>
-          </dd>
-        </div>
-        <div className="total">
-          <dt>Gross exposure for each dollar you have</dt>
+          <dt>Gross for each dollar you have</dt>
           <dd>
             <Opens show="leverage">{plain(figures.leverage)}</Opens>
+          </dd>
+        </div>
+        <div>
+          <dt>Cash</dt>
+          <dd>
+            <Money value={overview.cash} />
           </dd>
         </div>
       </dl>
@@ -171,29 +207,31 @@ function Companies({ names }: { names: Slice[] }) {
   const { low, high } = extent(names.flatMap((n) => [n.net, n.value ?? "0"]));
   const place = (value: string) => `${((Number(value) - low) / (high - low || 1)) * 100}%`;
   return (
-    <section>
-      <h2>Companies and funds</h2>
-      <p className="legend">
-        <span>
-          <i className="mark-shown" /> What your broker shows
-        </span>
-        <span>
-          <i className="mark-long" /> What you carry
-        </span>
-        <span>
-          <i className="mark-short" /> What you carry, short
-        </span>
-      </p>
+    <section className="panel companies-panel">
+      <div className="title-row">
+        <h2>Largest exposures</h2>
+        <p className="legend">
+          <span>
+            <i className="mark-shown" /> Value your broker shows
+          </span>
+          <span>
+            <i className="mark-long" /> Long
+          </span>
+          <span>
+            <i className="mark-short" /> Short
+          </span>
+        </p>
+      </div>
       <table className="ledger companies">
         <thead>
           <tr>
-            <th scope="col">Name</th>
+            <th scope="col">Company or fund</th>
             <td className="wide" />
             <th scope="col" className="number">
-              Broker shows
+              Value
             </th>
             <th scope="col" className="number">
-              You carry
+              Exposure
             </th>
             <th scope="col" className="number narrow-hide">
               Of net worth
@@ -203,11 +241,14 @@ function Companies({ names }: { names: Slice[] }) {
         <tbody>
           {shown.map((n) => (
             <tr key={n.name}>
-              <th scope="row">{n.name}</th>
+              <th scope="row">
+                {n.title ?? n.name}
+                {n.title && <small>{n.name}</small>}
+              </th>
               <td className="wide">
                 <span
                   className="versus"
-                  title={`${n.name}: broker shows ${dollars(n.value ?? "0")}, you carry ${dollars(n.net)}`}
+                  title={`${n.name}: value ${dollars(n.value ?? "0")}, exposure ${dollars(n.net)}`}
                 >
                   <span className="bar-zero" style={{ left: place("0") }} />
                   <Bar value={n.net} low={low} high={high} label="" />
@@ -218,7 +259,9 @@ function Companies({ names }: { names: Slice[] }) {
                 <Money value={n.value ?? null} />
               </td>
               <td className="number">
-                <CompanyNet slice={n} />
+                <Opens show="net" at={[n.sector ?? "", n.name]}>
+                  <Money value={n.net} />
+                </Opens>
               </td>
               <td className="number narrow-hide">{n.share_of_worth === null ? "" : `${plain(n.share_of_worth)}%`}</td>
             </tr>
@@ -234,73 +277,22 @@ function Companies({ names }: { names: Slice[] }) {
   );
 }
 
-function CompanyNet({ slice }: { slice: Slice }) {
-  return (
-    <Opens show="net" at={[slice.sector ?? "", slice.name]}>
-      <Money value={slice.net} />
-    </Opens>
-  );
-}
-
 function Sectors({ sectors }: { sectors: Slice[] }) {
-  const { overview } = useBook();
   const { low, high } = extent(sectors.map((s) => s.net));
   return (
-    <section>
+    <section className="panel sectors-panel">
       <h2>Sectors</h2>
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th scope="col">Sector</th>
-            <td className="wide" />
-            <th scope="col" className="number narrow-hide">
-              Long
-            </th>
-            <th scope="col" className="number narrow-hide">
-              Short
-            </th>
-            <th scope="col" className="number">
-              Net
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sectors.map((s) => (
-            <tr key={s.name}>
-              <th scope="row">{s.name}</th>
-              <td className="wide">
-                <Bar value={s.net} low={low} high={high} label={`${s.name}: net ${dollars(s.net)}`} />
-              </td>
-              <td className="number narrow-hide">
-                <Money value={s.long} />
-              </td>
-              <td className="number narrow-hide">
-                <Money value={s.short} />
-              </td>
-              <td className="number">
-                <Opens show="net" at={[s.name]}>
-                  <Money value={s.net} />
-                </Opens>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Net exposure on {day(overview.as_of)}</th>
-            <td className="wide" />
-            <td className="number narrow-hide">
-              <Money value={overview.figures.long} />
-            </td>
-            <td className="number narrow-hide">
-              <Money value={overview.figures.short} />
-            </td>
-            <td className="number">
-              <Money value={overview.figures.net} />
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+      <ul className="sectors">
+        {sectors.map((s) => (
+          <li key={s.name}>
+            <span>{s.name}</span>
+            <Opens show="net" at={[s.name]}>
+              <Money value={s.net} />
+            </Opens>
+            <Bar value={s.net} low={low} high={high} label={`${s.name}: net ${dollars(s.net)}`} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

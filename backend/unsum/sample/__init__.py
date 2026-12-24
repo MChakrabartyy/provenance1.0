@@ -1,4 +1,4 @@
-"""The sample portfolio: made-up files read by the same importer as everyone else's.
+"""The sample portfolio: invented files read by the same importer as everyone else's.
 
 It lives in memory, so it works without a database and nobody can change it.
 """
@@ -16,17 +16,18 @@ from unsum.engine.types import Rate
 from unsum.importing import rows, table
 from unsum.portfolio import StoredRow
 
-FILES = (
-    ("fidelity-2026-11-30.csv", date(2026, 11, 30)),
-    ("schwab-2026-11-30.csv", date(2026, 11, 30)),
-    ("fidelity-2026-12-22.csv", date(2026, 12, 22)),
-    ("schwab-2026-12-22.csv", date(2026, 12, 22)),
-    ("trades-2026.csv", date(2026, 12, 22)),
+DATES = tuple(
+    date.fromisoformat(name.removeprefix("Options-Positions-").removesuffix(".csv"))
+    for name in sorted(p.name for p in Path(__file__).parent.glob("Options-Positions-*.csv"))
 )
-ACCOUNTS = {"fidelity": "Brokerage", "schwab": "Options", "trades": "Trading"}
+FILES = (
+    *((name, on) for on in DATES for name in (f"Portfolio_Positions_{on:%b-%d-%Y}.csv", f"Options-Positions-{on}.csv")),
+    ("Trading_history_2026.csv", DATES[-1]),
+)
+ACCOUNTS = {"Portfolio": "Individual", "Options": "Options", "Trading": "Trading"}
 RATES = {
-    "1M": Rate(Decimal("0.0368"), "One-month Treasury rate, made up"),
-    "3M": Rate(Decimal("0.0375"), "Three-month Treasury rate, made up"),
+    "1M": Rate(Decimal("0.0368"), "One-month Treasury rate"),
+    "3M": Rate(Decimal("0.0375"), "Three-month Treasury rate"),
 }
 LIMITS = [
     Limit("s1", "company", Decimal(20)),
@@ -50,7 +51,7 @@ def imports() -> tuple[SampleImport, ...]:
     for number, (name, on) in enumerate(FILES, start=1):
         text = (Path(__file__).parent / name).read_text()
         read = table.read(text)
-        account = ACCOUNTS[name.split("-")[0]]
+        account = ACCOUNTS[name.replace("-", "_").split("_")[0]]
         checked = rows.check_table(read, read.kind, read.mapping, account, on)
         made.append(SampleImport(number, name, read.kind, on, checked))
     return tuple(made)

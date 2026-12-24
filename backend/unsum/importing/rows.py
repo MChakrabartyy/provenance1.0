@@ -206,6 +206,8 @@ def _describe(
         "average_cost": None if cost is None else str(cost),
         "sector": None if is_blank(fields.get("sector")) else fields["sector"].strip()[:60],
     }
+    if instrument.kind == "stock" and not is_blank(fields.get("description")):
+        data["title"] = fields["description"].strip()[:80]
     if instrument.kind == "option":
         data |= {
             "underlying": instrument.underlying,

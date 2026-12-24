@@ -59,7 +59,7 @@ function Split({ data }: { data: Changes }) {
   const { low, high } = extent(data.changes.map((c) => c.total));
   return (
     <>
-      <dl className="column sum">
+      <dl className="column sum panel">
         <div>
           <dt>Net exposure on {day(data.start)}</dt>
           <dd>
@@ -93,7 +93,7 @@ function Split({ data }: { data: Changes }) {
           </dd>
         </div>
       </dl>
-      <section>
+      <section className="panel">
         <h2>By position</h2>
         <table className="ledger">
           <thead>

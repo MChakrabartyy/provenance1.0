@@ -20,7 +20,7 @@ from unsum.api.reading import routes
 ABOUT = """
 Read a portfolio's exposure, and the working behind every number in it.
 
-`/api/sample` is a made-up portfolio that needs no login. `/api/book` is your own. To use it from a script,
+`/api/sample` is a sample portfolio that needs no login. `/api/book` is your own. To use it from a script,
 create a token in Settings and send it as `Authorization: Bearer <token>`. Tokens can read but not change
 anything.
 

@@ -97,6 +97,7 @@ def _from_snapshot(account: str, rows: list[StoredRow], as_of: date) -> list[Hol
                 quantity=Decimal(row.data["quantity"]),
                 price=None if price is None else Price(price, row.as_of, "file", _source(row)),
                 average_cost=_decimal(row.data["average_cost"]),
+                title=row.data.get("title"),
                 lines=(_source(row),),
             )
         )

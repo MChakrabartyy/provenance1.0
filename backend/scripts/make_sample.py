@@ -1,12 +1,16 @@
 """Writes the files behind the sample portfolio. Run from backend/:  python -m scripts.make_sample
 
-The person, the holdings and every price are invented. The files copy the layouts brokers export, including
-the parts that go wrong: a bond listed among the shares, and a row whose price missed a stock split.
+The person, the holdings and every price are invented. The files copy the layouts brokers export: one Fidelity
+and one Schwab file for each month of 2026, and a list of trades. December carries two things that go wrong in
+real files: a quantity that reflects a stock split when the price does not, and an option on shares that no
+file has a price for.
 """
 
 from __future__ import annotations
 
+import math
 import random
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -14,38 +18,88 @@ from pathlib import Path
 from unsum.engine import black_scholes
 
 OUT = Path(__file__).resolve().parent.parent / "unsum" / "sample"
-NOVEMBER, DECEMBER = date(2026, 11, 30), date(2026, 12, 22)
 RATE = Decimal("0.0375")
+DATES = [
+    date(2026, 1, 30), date(2026, 2, 27), date(2026, 3, 31), date(2026, 4, 30), date(2026, 5, 29), date(2026, 6, 30),
+    date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 30), date(2026, 10, 30), date(2026, 11, 30), date(2026, 12, 22),
+]  # fmt: skip
+LAST = len(DATES) - 1
 
-PRICES = {
-    "AAPL": 241.30, "MSFT": 452.10, "AMZN": 218.40, "NVDA": 171.85, "META": 612.75, "TSLA": 287.20,
-    "JPM": 262.40, "COST": 948.60, "WMT": 97.35, "LLY": 861.90, "JNJ": 168.25, "VOO": 588.10, "VTI": 318.45,
-    "SCHD": 28.12, "BND": 73.64, "PLTR": 92.15, "XOM": 113.70, "GE": 246.80, "SNOW": 188.35,
-}  # fmt: skip
-BROKERAGE = {
-    "AAPL": (120, 142.10),
-    "MSFT": (45, 287.55),
-    "AMZN": (80, 131.20),
-    "VOO": (38, 412.30),
-    "JPM": (40, 151.75),
-    "COST": (9, 561.40),
+# How the whole market moved each month, so the shares rise and fall together.
+MARKET = [0.0, -0.021, -0.034, 0.028, 0.041, 0.019, 0.022, -0.015, -0.027, 0.036, 0.024, 0.012]
+
+
+@dataclass(frozen=True)
+class Share:
+    title: str
+    now: float  # price on the last date
+    beta: float
+    noise: float  # its own monthly movement
+
+
+SHARES = {
+    "AAPL": Share("APPLE INC", 241.30, 1.1, 0.030),
+    "MSFT": Share("MICROSOFT CORP", 452.10, 1.0, 0.028),
+    "AMZN": Share("AMAZON COM INC", 218.40, 1.2, 0.035),
+    "NVDA": Share("NVIDIA CORPORATION COM", 171.85, 1.8, 0.050),
+    "TSLA": Share("TESLA INC", 287.20, 1.9, 0.075),
+    "JPM": Share("JPMORGAN CHASE & CO", 262.40, 0.9, 0.025),
+    "COST": Share("COSTCO WHOLESALE CORP", 948.60, 0.7, 0.025),
+    "WMT": Share("WALMART INC", 292.05, 0.5, 0.018),
+    "LLY": Share("ELI LILLY & CO", 861.90, 0.6, 0.045),
+    "JNJ": Share("JOHNSON & JOHNSON", 168.25, 0.4, 0.020),
+    "VOO": Share("VANGUARD S&P 500 ETF", 588.10, 1.0, 0.002),
+    "VTI": Share("VANGUARD TOTAL STOCK MARKET ETF", 318.45, 1.0, 0.003),
+    "SCHD": Share("SCHWAB US DIVIDEND EQUITY ETF", 28.12, 0.7, 0.008),
+    "BND": Share("VANGUARD TOTAL BOND MARKET ETF", 73.64, 0.05, 0.006),
 }
-RETIREMENT = {
-    "VTI": (96, 221.60),
-    "SCHD": (420, 24.85),
-    "BND": (180, 75.90),
-    "NVDA": (110, 48.72),
-    "LLY": (7, 588.00),
-    "JNJ": (32, 157.35),
+
+# symbol: (cost per share, [(first month it applies to, quantity), ...])
+INDIVIDUAL = {
+    "AAPL": (142.10, [(0, 150), (11, 120)]),
+    "MSFT": (287.55, [(0, 45)]),
+    "AMZN": (131.20, [(0, 60), (3, 80)]),
+    "VOO": (412.30, [(0, 20), (2, 26), (5, 32), (9, 38)]),
+    "JPM": (151.75, [(0, 25), (11, 40)]),
+    "COST": (561.40, [(0, 9)]),
 }
-# symbol, expiry, strike, right, contracts, volatility, cost per share
+ROTH = {
+    "VTI": (221.60, [(0, 70), (3, 80), (6, 90), (11, 96)]),
+    "SCHD": (24.85, [(0, 420)]),
+    "BND": (75.90, [(0, 120), (4, 180)]),
+    "NVDA": (48.72, [(0, 110)]),
+    "LLY": (588.00, [(0, 7)]),
+    "JNJ": (157.35, [(0, 32)]),
+}
+SWEEP = [4120.55, 3987.10, 2260.42, 3105.90, 2874.31, 4410.76, 3922.08, 4685.47, 5230.19, 2918.64, 5376.02, 6412.88]
+OPTIONS_CASH = [
+    17240.18, 17902.44, 18655.09, 18120.73, 19433.60, 19877.25, 19104.92, 20318.47, 20766.31, 20144.86, 23905.70, 21880.14,
+]  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Option:
+    symbol: str
+    expiry: date
+    strike: int
+    right: str
+    volatility: float
+    cost: float
+    held: list[tuple[int, int]]  # (first month it applies to, contracts)
+
+
 OPTIONS = [
-    ("NVDA", date(2027, 3, 19), 180, "call", 6, 0.46, 13.10),
-    ("AAPL", date(2027, 1, 15), 230, "put", -4, 0.27, 6.45),
-    ("MSFT", date(2027, 3, 19), 470, "call", 2, 0.24, 15.80),
-    ("TSLA", date(2027, 1, 15), 260, "put", 3, 0.58, 12.75),
-    ("AMD", date(2027, 3, 19), 175, "call", 2, 0.49, 9.60),
+    Option("AAPL", date(2026, 3, 20), 210, "put", 0.29, 5.10, [(0, -2), (2, 0)]),
+    Option("MSFT", date(2026, 6, 18), 430, "call", 0.25, 17.40, [(1, 1), (5, 0)]),
+    Option("NVDA", date(2026, 9, 18), 150, "call", 0.48, 14.25, [(3, 2), (7, 0)]),
+    Option("AAPL", date(2026, 10, 16), 220, "put", 0.28, 6.05, [(6, -2), (9, 0)]),
+    Option("NVDA", date(2027, 3, 19), 180, "call", 0.46, 13.10, [(9, 2), (11, 6)]),
+    Option("AAPL", date(2027, 1, 15), 230, "put", 0.27, 6.45, [(9, -4)]),
+    Option("MSFT", date(2027, 3, 19), 470, "call", 0.24, 15.80, [(8, 2)]),
+    Option("TSLA", date(2027, 1, 15), 260, "put", 0.58, 12.75, [(11, 3)]),
+    Option("AMD", date(2027, 3, 19), 175, "call", 0.49, 9.60, [(11, 2)]),
 ]
+SHORT_TESLA = [(6, -10), (11, -25)]
 AMD_PRICE = 163.0  # never written to a file, so the sample shows an option with no share price
 
 
@@ -57,97 +111,109 @@ def money(x: Decimal) -> str:
     return f"-${-x:,.2f}" if x < 0 else f"${x:,.2f}"
 
 
-def drifted(rng: random.Random) -> dict[str, Decimal]:
-    return {s: cents(p * (1 + rng.gauss(0.006, 0.045))) for s, p in PRICES.items()}
+def in_force(steps: list[tuple[int, int]], month: int) -> int:
+    return next((quantity for start, quantity in reversed(steps) if start <= month), 0)
 
 
-def fidelity(on: date, prices: dict[str, Decimal], brokerage: dict, retirement: dict) -> str:
+def history(rng: random.Random) -> dict[str, list[Decimal]]:
+    """Monthly prices, walked backwards so each one ends exactly at its last price."""
+    made = {}
+    for symbol, share in SHARES.items():
+        price, prices = share.now, [cents(share.now)]
+        for month in range(LAST, 0, -1):
+            price /= math.exp(share.beta * MARKET[month] + rng.gauss(0.002, share.noise))
+            prices.append(cents(price))
+        made[symbol] = prices[::-1]
+    return made
+
+
+def fidelity(month: int, prices: dict[str, Decimal]) -> str:
     out = [
         "Account Number,Account Name,Symbol,Description,Quantity,Last Price,Current Value,Cost Basis Total,Average Cost Basis,Type"
     ]
 
-    def add(number: str, name: str, symbol: str, quantity: int, cost: float) -> None:
+    def add(number: str, name: str, symbol: str, quantity: int, cost: float, value: Decimal | None = None) -> None:
         price = prices[symbol]
         out.append(
-            f'{number},{name},{symbol},,{quantity},{money(price)},"{money(price * quantity)}",'
+            f"{number},{name},{symbol},{SHARES[symbol].title},{quantity},{money(price)},"
+            f'"{money(price * quantity if value is None else value)}",'
             f'"{money(cents(cost) * quantity)}",{money(cents(cost))},Cash,'
         )
 
-    out.append('Z00000001,Brokerage,SPAXX**,HELD IN MONEY MARKET,,,"$6,412.88",,,Cash,')
-    for symbol, (quantity, cost) in brokerage.items():
-        add("Z00000001", "Brokerage", symbol, quantity, cost)
-    # Walmart: the quantity reflects a 3-for-1 split and the price does not.
-    out.append(
-        f'Z00000001,Brokerage,WMT,WALMART INC,60,{money(prices["WMT"] * 3)},"{money(prices["WMT"] * 60)}","$3,120.00",$52.00,Cash,'
-    )
-    for symbol, (quantity, cost) in retirement.items():
-        add("200000002", "Retirement", symbol, quantity, cost)
-    out.append(
-        '200000002,Retirement,91282CJN2,US TREASURY NOTE 4.375% 11/30/2028,10000,$100.42,"$10,042.00","$9,987.50",$99.88,Cash,'
-    )
-    out += [
-        "",
-        f'"Date downloaded {on:%m/%d/%Y} 4:32 p.m. ET"',
-        '"Sample file. Every holding and price in it is made up."',
-    ]
+    out.append(f'Z31884207,Individual,SPAXX**,HELD IN MONEY MARKET,,,"{money(cents(SWEEP[month]))}",,,Cash,')
+    for symbol, (cost, steps) in INDIVIDUAL.items():
+        add("Z31884207", "Individual", symbol, in_force(steps, month), cost)
+    if month < LAST:
+        add("Z31884207", "Individual", "WMT", 20, 156.00)
+    else:  # the quantity reflects a 3-for-1 split and the price does not
+        add("Z31884207", "Individual", "WMT", 60, 52.00, prices["WMT"] * 20)
+    for symbol, (cost, steps) in ROTH.items():
+        add("231559410", "Roth IRA", symbol, in_force(steps, month), cost)
+    out += ["", f'"Date downloaded {DATES[month]:%m/%d/%Y} 4:32 p.m. ET"']
     return "\n".join(out) + "\n"
 
 
-def schwab(on: date, prices: dict[str, Decimal], options: list, short: int) -> str:
+def schwab(month: int, prices: dict[str, Decimal]) -> str:
+    on = DATES[month]
     out = [
         f'"Positions for account Options ...003 as of 04:35 PM ET, {on:%m/%d/%Y}"',
         "",
         '"Symbol","Description","Qty (Quantity)","Price","Mkt Val (Market Value)","Cost Basis","Security Type"',
     ]
     spots = prices | {"AMD": cents(AMD_PRICE)}
-    for symbol, expiry, strike, right, contracts, vol, cost in options:
-        fair = black_scholes.value(right, spots[symbol], Decimal(strike), (expiry - on).days, RATE, Decimal(str(vol)))
+    for o in OPTIONS:
+        contracts = in_force(o.held, month)
+        if not contracts:
+            continue
+        days = (o.expiry - on).days
+        fair = black_scholes.value(o.right, spots[o.symbol], Decimal(o.strike), days, RATE, Decimal(str(o.volatility)))
         price = cents(float(fair))
-        name = f"{symbol} {expiry:%m/%d/%Y} {strike:.2f} {right[0].upper()}"
-        value, basis = price * contracts * 100, cents(cost) * abs(contracts) * 100
+        name = f"{o.symbol} {o.expiry:%m/%d/%Y} {o.strike:.2f} {o.right[0].upper()}"
+        value, basis = price * contracts * 100, cents(o.cost) * abs(contracts) * 100
         out.append(
-            f'"{name}","{right.upper()} {symbol}","{contracts}","{price}","{money(value)}","{money(basis)}","Option"'
+            f'"{name}","{o.right.upper()} {o.symbol}","{contracts}","{price}","{money(value)}","{money(basis)}","Option"'
         )
-    out.append(
-        f'"TSLA","TESLA INC","{short}","{prices["TSLA"]}","{money(prices["TSLA"] * short)}","$7,804.50","Equity"'
-    )
-    out.append('"Cash & Cash Investments","--","--","--","$21,880.14","--","Cash and Money Market"')
+    short = in_force(SHORT_TESLA, month)
+    if short:
+        basis = cents(312.18) * abs(short)
+        out.append(
+            f'"TSLA","TESLA INC","{short}","{prices["TSLA"]}","{money(prices["TSLA"] * short)}","{money(basis)}","Equity"'
+        )
+    cash = money(cents(OPTIONS_CASH[month]))
+    out.append(f'"Cash & Cash Investments","--","--","--","{cash}","--","Cash and Money Market"')
     out.append('"Account Total","--","--","--","--","--","--"')
     return "\n".join(out) + "\n"
 
 
 TRADES = """Date,Action,Symbol,Quantity,Price
-2026-03-09,Buy,PLTR,150,61.20
-2026-04-14,Buy,XOM,90,104.35
+2026-01-14,Buy,PLTR,150,61.20
+2026-01-21,Buy,XOM,90,104.35
 2026-05-06,Buy,PLTR,60,78.90
 2026-06-22,Buy,GE,30,219.10
 2026-07-15,Dividend,XOM,,
 2026-08-03,Sell,PLTR,85,96.45
 2026-09-17,Buy,SNOW,40,171.60
 2026-10-28,Sell,XOM,30,117.80
-2026-12-08,Sell short,SNOW,75,186.20
+2026-12-18,Sell short,SNOW,75,186.20
+2026-12-17,Sell,PLTR,25,92.15
+2026-12-18,Buy,XOM,10,113.70
 2026-12-18,Buy,GE,12,247.55
 """
 
 
 def main() -> None:
-    rng = random.Random(20261222)
+    walked = history(random.Random(20261222))
     OUT.mkdir(parents=True, exist_ok=True)
-    now = {s: cents(p) for s, p in PRICES.items()}
-    then = drifted(rng)
-    before_b = BROKERAGE | {"AAPL": (150, 142.10), "JPM": (25, 144.20)}
-    before_r = RETIREMENT | {"NVDA": (110, 48.72), "VTI": (90, 215.10)}
-    before_o = [o if o[0] != "NVDA" else (*o[:4], 2, *o[5:]) for o in OPTIONS if o[0] != "TSLA"]
-    files = {
-        "fidelity-2026-11-30.csv": fidelity(NOVEMBER, then, before_b, before_r),
-        "fidelity-2026-12-22.csv": fidelity(DECEMBER, now, BROKERAGE, RETIREMENT),
-        "schwab-2026-11-30.csv": schwab(NOVEMBER, then, before_o, -10),
-        "schwab-2026-12-22.csv": schwab(DECEMBER, now, OPTIONS, -25),
-        "trades-2026.csv": TRADES,
-    }
+    for old in OUT.glob("*.csv"):
+        old.unlink()
+    files = {"Trading_history_2026.csv": TRADES}
+    for month, on in enumerate(DATES):
+        prices = {symbol: series[month] for symbol, series in walked.items()}
+        files[f"Portfolio_Positions_{on:%b-%d-%Y}.csv"] = fidelity(month, prices)
+        files[f"Options-Positions-{on}.csv"] = schwab(month, prices)
     for name, text in files.items():
         (OUT / name).write_text(text)
-        print(name, len(text.splitlines()), "lines")
+    print(len(files), "files")
 
 
 if __name__ == "__main__":

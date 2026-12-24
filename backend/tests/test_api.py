@@ -30,7 +30,17 @@ def without_database():
 
 
 def test_the_sample_works_without_a_database(without_database):
-    for path in ("overview", "positions", "limits", "imports", "held", "unsorted", "imports/1/rows", "positions.csv"):
+    for path in (
+        "overview",
+        "history",
+        "positions",
+        "limits",
+        "imports",
+        "held",
+        "unsorted",
+        "imports/1/rows",
+        "positions.csv",
+    ):
         assert without_database.get(f"/api/sample/{path}").status_code == 200, path
     refused = without_database.post("/api/auth/login", json={"email": "a@example.com", "password": "x"})
     assert refused.status_code == 503
@@ -52,6 +62,19 @@ def test_the_example_on_the_front_page_is_still_true(without_database):
     rows = without_database.get("/api/sample/positions").json()
     found = next(r for r in rows if r["symbol"] == "NVDA Mar 19 2027 180 call")
     assert (found["quantity"], found["value"], found["exposure"]) == ("6", "7560.00", "49326.38")
+
+
+def test_the_history_ends_where_the_overview_is(without_database):
+    points = without_database.get("/api/sample/history").json()
+    overview = without_database.get("/api/sample/overview").json()
+    assert [p["on"] for p in points] == overview["dates"]
+    assert points[-1]["value"] == overview["figures"]["value"]
+    assert sum(Decimal(a["value"]) for a in overview["accounts"]) == Decimal(points[-1]["value"])
+
+
+def test_companies_have_names(without_database):
+    rows = without_database.get("/api/sample/overview").json()["names"]
+    assert all(row["title"] for row in rows)
 
 
 def test_every_position_opens(without_database):

@@ -69,7 +69,9 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
                 shown_value[p.name] = shown_value.get(p.name, Decimal(0)) + p.value.value
         names = rows(lambda p: p.name)
         sector_of = {p.name: p.sector for p in book.positions}
+        title_of = {p.name: show.title(p) for p in book.positions if show.title(p)}
         for row in names:
+            row["title"] = title_of.get(row["name"])
             row["value"] = show.amount(shown_value.get(row["name"]))
             row["sector"] = sector_of[row["name"]]
         return {
@@ -80,9 +82,20 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
             "cash": show.amount(books.cash(book)),
             "sectors": rows(lambda p: p.sector),
             "names": names,
+            "accounts": _accounts(book),
             "problems": [show.problem(p) for p in book.problems],
             "held": len(store.held(portfolio, book.as_of)),
         }
+
+    @router.get("/history", summary="Net worth and net exposure on every date, up to the last 60")
+    def history(portfolio: Source) -> list[dict[str, Any]]:
+        points = []
+        for on in portfolio.dates()[-60:]:
+            book = valued(portfolio, on)
+            points.append(
+                {"on": on, "value": show.amount(show.worth(book)), "net": show.amount(book.figure("net").value)}
+            )
+        return points
 
     @router.get("/positions", summary="Every position with its value and exposure")
     def positions(portfolio: Source, as_of: AsOf = None) -> list[dict[str, Any]]:
@@ -242,6 +255,13 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
         return sorted({p.name for p in book.exposed if p.sector == UNCLASSIFIED}) if book else []
 
     return router
+
+
+def _accounts(book: books.Book) -> list[dict[str, Any]]:
+    totals: dict[str, Decimal] = {}
+    for p in book.positions:
+        totals[p.holding.account] = totals.get(p.holding.account, Decimal(0)) + (p.value.value if p.value else 0)
+    return [{"name": name, "value": show.amount(value)} for name, value in sorted(totals.items(), key=lambda a: -a[1])]
 
 
 def _left_out(p: books.Position) -> bool:

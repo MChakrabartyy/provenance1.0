@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { call, dataChanged, type Limit, type LimitMeasure, useAction, useLoad } from "../api";
-import { useBook, useDated } from "../book";
+import { PageHead, useBook, useDated } from "../book";
 import { dollars, plain } from "../format";
 import { Confirm, Failed, Field, Loading, Pick, Problem, useTitle } from "../ui";
 import { Working } from "../working";
@@ -20,7 +20,7 @@ export function LimitsPage() {
   if (!data) return <Loading what="limits" />;
   return (
     <>
-      <h1>Limits</h1>
+      <PageHead title="Limits" />
       <p className="lead">
         Rules you set for yourself, measured against your net worth. Unsum shows where you are past them. It does not
         suggest what they should be.
@@ -41,7 +41,7 @@ function One({ limit, empty }: { limit: Limit; empty: boolean }) {
   const top = Math.max(Number(limit.percent), ...limit.readings.map((r) => Number(r.percent))) * 1.08;
   const shown = limit.readings.slice(0, Math.max(limit.over, 4));
   return (
-    <section className="limit">
+    <section className="limit panel">
       <div className="title-row">
         <h2>
           {RULES[limit.measure]} {plain(limit.percent)}%

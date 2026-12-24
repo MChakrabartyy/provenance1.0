@@ -1,0 +1,8 @@
+"Positions for account Options ...003 as of 04:35 PM ET, 09/30/2026"
+
+"Symbol","Description","Qty (Quantity)","Price","Mkt Val (Market Value)","Cost Basis","Security Type"
+"AAPL 10/16/2026 220.00 P","PUT AAPL","-2","1.01","-$202.00","$1,210.00","Option"
+"MSFT 03/19/2027 470.00 C","CALL MSFT","2","15.73","$3,146.00","$3,160.00","Option"
+"TSLA","TESLA INC","-10","278.39","-$2,783.90","$3,121.80","Equity"
+"Cash & Cash Investments","--","--","--","$20,766.31","--","Cash and Money Market"
+"Account Total","--","--","--","--","--","--"

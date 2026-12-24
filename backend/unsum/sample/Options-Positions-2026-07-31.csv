@@ -1,0 +1,8 @@
+"Positions for account Options ...003 as of 04:35 PM ET, 07/31/2026"
+
+"Symbol","Description","Qty (Quantity)","Price","Mkt Val (Market Value)","Cost Basis","Security Type"
+"NVDA 09/18/2026 150.00 C","CALL NVDA","2","37.11","$7,422.00","$2,850.00","Option"
+"AAPL 10/16/2026 220.00 P","PUT AAPL","-2","1.68","-$336.00","$1,210.00","Option"
+"TSLA","TESLA INC","-10","254.57","-$2,545.70","$3,121.80","Equity"
+"Cash & Cash Investments","--","--","--","$19,104.92","--","Cash and Money Market"
+"Account Total","--","--","--","--","--","--"

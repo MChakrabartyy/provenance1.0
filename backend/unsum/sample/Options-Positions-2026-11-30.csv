@@ -1,0 +1,9 @@
+"Positions for account Options ...003 as of 04:35 PM ET, 11/30/2026"
+
+"Symbol","Description","Qty (Quantity)","Price","Mkt Val (Market Value)","Cost Basis","Security Type"
+"NVDA 03/19/2027 180.00 C","CALL NVDA","2","12.67","$2,534.00","$2,620.00","Option"
+"AAPL 01/15/2027 230.00 P","PUT AAPL","-4","3.84","-$1,536.00","$2,580.00","Option"
+"MSFT 03/19/2027 470.00 C","CALL MSFT","2","24.05","$4,810.00","$3,160.00","Option"
+"TSLA","TESLA INC","-10","292.61","-$2,926.10","$3,121.80","Equity"
+"Cash & Cash Investments","--","--","--","$23,905.70","--","Cash and Money Market"
+"Account Total","--","--","--","--","--","--"
