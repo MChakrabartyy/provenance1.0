@@ -4,18 +4,20 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import Connection
 
-from unsum import config, db, store
+from unsum import assistant, config, db, site, store
 from unsum.api import accounts, writing
 from unsum.api.reading import routes
+from unsum.sources.treasury import Feed
 
 ABOUT = """
 Read a portfolio's exposure, and the working behind every number in it.
@@ -48,7 +50,8 @@ def create_app(settings: config.Settings | None = None, http: httpx.Client | Non
         if settings.database_url:
             app.state.engine = db.connect(settings.database_url)
             db.migrate(app.state.engine)
-        yield
+        async with tools.session_manager.run():
+            yield
         if app.state.engine is not None:
             app.state.engine.dispose()
         app.state.http.close()
@@ -65,6 +68,8 @@ def create_app(settings: config.Settings | None = None, http: httpx.Client | Non
     app.state.settings = settings
     app.state.engine = None
     app.state.http = http or httpx.Client(timeout=10, follow_redirects=False)
+    app.state.treasury = Feed(app.state.http)
+    tools, tools_app = assistant.create(app)
 
     @app.middleware("http")
     async def protect(request: Request, call_next: Any) -> Any:
@@ -74,7 +79,8 @@ def create_app(settings: config.Settings | None = None, http: httpx.Client | Non
             return JSONResponse({"detail": "This request came from another site"}, 403)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        if not request.url.path.startswith("/api/sample"):
+        response.headers["Referrer-Policy"] = "same-origin"
+        if request.url.path.startswith(("/api/", "/mcp")) and not request.url.path.startswith("/api/sample"):
             response.headers["Cache-Control"] = "private, no-store"
         return response
 
@@ -92,10 +98,24 @@ def create_app(settings: config.Settings | None = None, http: httpx.Client | Non
         """`session` says only that a login cookie was sent, not that it is still good."""
         return {"ok": True, "accounts": settings.accounts_enabled, "session": accounts.COOKIE in request.cookies}
 
+    @app.get("/api/rates", tags=["Service"], summary="Today's Treasury rates, live from the US Treasury")
+    def rates(request: Request) -> dict[str, Any]:
+        try:
+            found = request.app.state.treasury.on_or_before(date.today())
+        except (httpx.HTTPError, ValueError) as error:
+            raise HTTPException(502, "The Treasury is not answering. Try again in a minute") from error
+        if found is None:
+            raise HTTPException(502, "The Treasury has not published a rate in the last ten days")
+        on, curve = found
+        return {"on": on, "source": "home.treasury.gov", "rates": {tenor: f"{v:f}" for tenor, v in curve.items()}}
+
     app.include_router(routes(sample_portfolio), prefix="/api/sample", tags=["Sample portfolio"])
     app.include_router(routes(own_portfolio), prefix="/api/book", tags=["Your portfolio"])
     app.include_router(writing.router, prefix="/api/book", tags=["Changing your portfolio"])
     app.include_router(accounts.router, prefix="/api/auth", tags=["Account"])
+    app.router.routes.extend(tools_app.routes)
+    if settings.site:
+        site.serve(app, settings.site)
     return app
 
 

@@ -44,8 +44,8 @@ export function HowPage() {
 
       <h2 id="rates">Interest rates</h2>
       <p>
-        Options use the Treasury rate nearest to the time they have left. Without a recent rate, Unsum uses the one in
-        your settings and marks it as assumed.
+        Options use the Treasury rate nearest to the time they have left. Unsum fetches it for the date of each file you
+        import. If the Treasury has none within ten days, Unsum uses the rate in your settings and marks it as assumed.
       </p>
 
       <h2 id="gain">Gain</h2>
@@ -79,7 +79,7 @@ export function HowPage() {
       <h2 id="limits-of-it">What it does not do</h2>
       <p>
         Unsum works in US dollars and expects 100 shares in each option contract. It has no view on whether anything is
-        a good idea, and it is not financial advice.
+        a good idea, and it is not financial advice. <Link to="/features">The full list</Link>
       </p>
     </main>
   );
@@ -207,7 +207,9 @@ export function PrivacyPage() {
       <h2>Who else sees it</h2>
       <p>
         When you press Fetch in Settings, the symbols you hold are sent to Tiingo with your key, and symbols with no
-        sector are looked up at the SEC. Quantities and amounts are never sent. The site and its database run on hosting
+        sector are looked up at the SEC. An AI assistant you give a token to can read your portfolio, and so can the
+        company that runs it. Importing a file asks the Treasury for that date's interest rates, and tells it nothing
+        about you. Quantities and amounts are never sent. The site and its database run on hosting
         companies, which can keep their own short-term access logs.
       </p>
       <h2>Taking it back</h2>

@@ -14,9 +14,11 @@ invented: `backend/scripts/make_sample.py` writes a year of files in the layouts
 | `backend/unsum/engine` | The calculations. Plain data in, plain data out, with no database or web code |
 | `backend/unsum/importing` | Reading broker files, and holding back rows that do not make sense |
 | `backend/unsum/api` | The HTTP API, at `/api` |
+| `backend/unsum/assistant.py` | The MCP server, at `/mcp`, for AI assistants |
 | `backend/unsum/sources` | Optional live data: Treasury rates, SEC industry codes and Tiingo prices |
 | `frontend` | The website, in React |
 | `docs/design.md` | What Unsum is for and why it is built this way |
+| `docs/case-study.md` | What was built, what it does and what was measured |
 
 ## Run it
 
@@ -35,6 +37,21 @@ npm run dev
 ```
 
 Open http://localhost:5173. Without `DATABASE_URL` the sample portfolio still works, and accounts are off.
+
+## Run it as one container
+
+```sh
+docker build -t unsum .
+docker run -p 8000:8000 -e DATABASE_URL=... -e UNSUM_SECRET=... unsum
+```
+
+It serves the website, the API and the MCP server from one address and listens on `$PORT`. It works on any host that
+runs containers. Everything that must last is in the database.
+
+## Use it from an AI assistant
+
+Add `https://your-address/mcp` as a remote MCP server. Without a token it answers about the sample account. For your own
+portfolio, create a token in Settings and send it as `Authorization: Bearer <token>`. The tools can only read.
 
 ## Test it
 

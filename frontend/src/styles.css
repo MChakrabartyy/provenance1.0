@@ -1750,6 +1750,123 @@ summary {
   font-size: 0.9rem;
 }
 
+/* ---- what it does, and assistants ---- */
+
+.page.wide {
+  max-width: 78rem;
+}
+
+.listing {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 1rem 3rem;
+  margin-top: 2.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+.listing h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.listing p:first-child {
+  margin-top: 0;
+}
+
+.listing dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem 2.5rem;
+  margin: 0;
+}
+
+.listing dt {
+  font-weight: 600;
+}
+
+.listing dd {
+  margin: 0.15rem 0 0;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+.rates {
+  margin-top: 1.5rem;
+}
+
+.rates dl {
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.rates dt {
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+.rates dd {
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.tries .presets {
+  margin-top: 0;
+}
+
+.tries .call {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  max-width: none;
+  font-size: 0.88rem;
+}
+
+.tries .call span {
+  color: var(--quiet);
+}
+
+.said {
+  min-height: 3em;
+  max-width: none;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.spaced {
+  margin-top: 2rem;
+}
+
+.tries pre {
+  height: 13rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: #fafbfc;
+  font-size: 0.8rem;
+  overflow: auto;
+}
+
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.copy code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: #fafbfc;
+  overflow-wrap: anywhere;
+}
+
 /* ---- small screens ---- */
 
 @media (max-width: 56rem) {
@@ -1807,5 +1924,11 @@ summary {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (max-width: 52rem) {
+  .listing {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

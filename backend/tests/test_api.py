@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from decimal import Decimal
 
 import httpx
@@ -283,13 +284,14 @@ def test_a_price_can_be_entered_by_hand(person):
     assert client.get("/api/book/overview").json()["figures"]["net"] == "1500.00"
 
 
-TREASURY = """<m:properties><d:NEW_DATE m:type="Edm.DateTime">2026-12-21T00:00:00</d:NEW_DATE>
-<d:BC_3MONTH m:type="Edm.Double">3.60</d:BC_3MONTH></m:properties>"""
+def treasury_says(on: str, percent: str = "3.60") -> str:
+    return f"""<m:properties><d:NEW_DATE m:type="Edm.DateTime">{on}T00:00:00</d:NEW_DATE>
+<d:BC_3MONTH m:type="Edm.Double">{percent}</d:BC_3MONTH></m:properties>"""
 
 
 def answers(request: httpx.Request) -> httpx.Response:
     if request.url.host == "home.treasury.gov":
-        return httpx.Response(200, text=TREASURY)
+        return httpx.Response(200, text=treasury_says("2026-12-21") + treasury_says(str(date.today())))
     if request.url.path == "/files/company_tickers.json":
         return httpx.Response(200, json={"0": {"cik_str": 7, "ticker": "ZZZZ", "title": "Zed"}})
     if request.url.host == "data.sec.gov":
@@ -329,3 +331,83 @@ def test_the_tiingo_key_is_sealed_and_never_sent_back(app, person):
     assert "good-key" not in json.dumps([client.get("/api/auth/me").json(), client.get("/api/book/export").json()])
     with app.state.engine.connect() as conn:
         assert "good-key" not in conn.exec_driver_sql("SELECT tiingo_key FROM users").scalar()
+
+
+# ---- live Treasury rates ----
+
+CALL = "Symbol,Quantity,Price\nAAPL,10,200\nAAPL 03/19/2027 200.00 C,1,12\n"
+
+
+def rate_used(client) -> dict:
+    position = next(p for p in client.get("/api/book/positions").json() if p["kind"] == "option")
+    tree = client.get(f"/api/book/positions/{position['id']}").json()["working"]["exposure"]
+    delta = next(c for c in tree["children"] if c["key"] == "delta")
+    return next(c for c in delta["children"] if c["key"] == "rate")
+
+
+def test_importing_options_brings_in_the_rate_for_that_date(person, web):
+    web.answer = answers
+    client = person("ada@example.com")
+    assert load(client, CALL).status_code == 201
+    used = rate_used(client)
+    assert (Decimal(used["value"]), used["assumed"]) == (Decimal("0.036"), False)
+    assert "Dec 21, 2026" in used["label"]
+
+
+def test_an_import_works_when_the_treasury_does_not(person):
+    client = person("ada@example.com")
+    assert load(client, CALL).status_code == 201
+    assert rate_used(client)["assumed"] is True
+
+
+def test_live_rates_are_remembered_and_failures_are_not_hammered(app, web):
+    asked = []
+
+    def count(request):
+        asked.append(request)
+        return answers(request)
+
+    client = TestClient(app)
+    assert client.get("/api/rates").status_code == 502
+    web.answer = count
+    assert client.get("/api/rates").status_code == 502, "it waits a minute before asking again"
+    assert asked == []
+    app.state.treasury._failed.clear()
+    for _ in range(3):
+        assert client.get("/api/rates").json() == {
+            "on": str(date.today()),
+            "source": "home.treasury.gov",
+            "rates": {"3M": "0.036"},
+        }
+    assert len(asked) == 1
+
+
+# ---- serving the website ----
+
+
+def test_one_address_serves_the_site_and_the_api(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app-1a2b.js").write_text("1")
+    (tmp_path / "index.html").write_text("<title>Unsum</title>")
+    (tmp_path / "icon.svg").write_text("<svg/>")
+    with TestClient(create_app(Settings(None, None, False, None, site=tmp_path))) as client:
+        for page in ("/", "/sample/positions", "/../../etc/passwd", "/%2e%2e/%2e%2e/etc/passwd"):
+            shown = client.get(page)
+            assert "Unsum" in shown.text, page
+            assert "default-src 'self'" in shown.headers["content-security-policy"]
+        assert client.get("/icon.svg").text == "<svg/>"
+        assert "immutable" in client.get("/assets/app-1a2b.js").headers["cache-control"]
+        assert client.get("/assets/gone.js").status_code == 404
+        assert client.get("/api/nothing").json() == {"detail": "There is nothing at this address"}
+        assert client.get("/api/sample/overview").json()["empty"] is False
+
+
+def test_the_visitor_header_is_ignored_unless_the_host_sets_one(settings):
+    """Otherwise anyone could dodge the limit on guesses by sending a new address each time."""
+    with TestClient(create_app(settings)) as client:
+        wrong = {"email": "ada@example.com", "password": "not the password"}
+        codes = [
+            client.post("/api/auth/login", json=wrong, headers={"X-Real-IP": f"10.0.0.{n}"}).status_code
+            for n in range(30)
+        ]
+    assert codes[0] == 401 and codes[-1] == 429

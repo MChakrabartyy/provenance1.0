@@ -28,6 +28,8 @@ backend/
   unsum/importing/  CSV reading, column matching, option symbols, row checks.
   unsum/sources/    SEC (industry), Treasury (rates), Tiingo (prices, with the person's own key).
   unsum/api/        HTTP routes, sessions, tokens.
+  unsum/assistant.py  The MCP server. Each tool asks the API, passing on the caller's token.
+  unsum/site.py     Serves the built website, so one container is the whole product.
 ```
 
 The sample portfolio goes through the same importer and engine as a real one, held in memory, so it
@@ -42,6 +44,8 @@ page have something real to work on. The site says once, beside the account, tha
 | Leave out an option with no share price | Using its premium as its exposure | The premium can be far from the real exposure |
 | Hold a row whose value disagrees with quantity x price | Trusting either number | Bonds and odd multipliers show up this way |
 | Recovery code at sign-up | Emailed reset links | Needs no paid email service |
+| MCP tools call the API | Tools with their own access to the data | One set of rules about who can see what, tested once |
+| One container | Separate hosting for the site and the API | It can move to any host |
 | Working returned by the API | Working rebuilt in the browser | One implementation, and it can be tested |
 
 ## Not in this version

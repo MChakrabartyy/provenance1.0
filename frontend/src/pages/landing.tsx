@@ -16,6 +16,7 @@ import { useSession } from "../session";
 import { Bar, extent, Loading, Money, useTitle } from "../ui";
 import { SourceLine, Working } from "../working";
 import { Panels } from "./overview";
+import { TryTools } from "./product";
 
 // The backend tests check that the sample still holds this position at these two amounts.
 const EXAMPLE = "NVDA Mar 19 2027 180 call";
@@ -62,18 +63,31 @@ export function LandingPage() {
       </section>
       <Crash />
       <HeldBack />
+      <section className="pair">
+        <div>
+          <h2>Ask your AI assistant</h2>
+          <p>
+            Connect one to Unsum and ask in your own words. Unsum does the arithmetic, so the answer matches what you see
+            here, and you can still open every number.
+          </p>
+          <p>
+            These buttons call the real server. <Link to="/assistants">How to connect</Link>
+          </p>
+        </div>
+        <TryTools />
+      </section>
       <section className="facts">
         <div>
-          <h3>Your files, your prices</h3>
+          <h3>What it does not do</h3>
           <p>
-            Positions and trade history both work. Unsum matches the columns, shows you how it read each line, and saves
-            nothing until you agree.
+            It does not trade, give advice, stream prices or work out your tax.{" "}
+            <Link to="/features">The full list, both ways</Link>
           </p>
         </div>
         <div>
           <h3>No broker login</h3>
           <p>
-            Unsum never asks for one, and it cannot place a trade. You can download or delete everything it holds.{" "}
+            You export a file and Unsum reads it. You can download or delete everything it holds.{" "}
             <Link to="/privacy">What is stored</Link>
           </p>
         </div>

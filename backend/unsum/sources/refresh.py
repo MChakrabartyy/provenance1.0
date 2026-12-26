@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 from sqlalchemy import Connection, delete, insert, select
+from sqlalchemy.exc import SQLAlchemyError
 
 from unsum import security, store
 from unsum import tables as t
@@ -23,9 +24,11 @@ class SourceError(Exception):
     """A source could not be used. The message is shown to the person."""
 
 
-def run(conn: Connection, user: Any, settings: Settings, http: httpx.Client) -> dict[str, Any]:
+def run(
+    conn: Connection, user: Any, settings: Settings, http: httpx.Client, treasury_feed: treasury.Feed
+) -> dict[str, Any]:
     steps: dict[str, Callable[[], str]] = {
-        "rates": lambda: _rates(conn, http),
+        "rates": lambda: _rates(conn, treasury_feed),
         "sectors": lambda: _sectors(conn, user, settings, http),
         "prices": lambda: _prices(conn, user, settings, http),
     }
@@ -40,11 +43,30 @@ def run(conn: Connection, user: Any, settings: Settings, http: httpx.Client) -> 
     return report
 
 
-def _rates(conn: Connection, http: httpx.Client) -> str:
-    on, found = treasury.latest(http, date.today())
-    conn.execute(delete(t.rates).where(t.rates.c.on == on))
-    conn.execute(insert(t.rates), [{"on": on, "tenor": tenor, "value": str(v)} for tenor, v in found.items()])
+def rates_for(conn: Connection, feed: treasury.Feed, day: date) -> None:
+    """Fetches the Treasury rates a newly imported date needs. An import never fails because this did."""
+    try:
+        with conn.begin_nested():
+            _save_rates(conn, feed, day)
+    except (httpx.HTTPError, SQLAlchemyError, ValueError):
+        return
+
+
+def _rates(conn: Connection, feed: treasury.Feed) -> str:
+    on = _save_rates(conn, feed, date.today())
+    if on is None:
+        raise SourceError("The Treasury has not published a rate in the last ten days")
     return f"Treasury rates for {on:%b} {on.day}"
+
+
+def _save_rates(conn: Connection, feed: treasury.Feed, day: date) -> date | None:
+    found = feed.on_or_before(day, store.RATES_LAST)
+    if found is None:
+        return None
+    on, curve = found
+    conn.execute(delete(t.rates).where(t.rates.c.on == on))
+    conn.execute(insert(t.rates), [{"on": on, "tenor": tenor, "value": str(v)} for tenor, v in curve.items()])
+    return on
 
 
 def _sectors(conn: Connection, user: Any, settings: Settings, http: httpx.Client) -> str:

@@ -13,6 +13,7 @@ import { ImportPage } from "./pages/import";
 import { LandingPage } from "./pages/landing";
 import { LimitsPage } from "./pages/limits";
 import { OverviewPage } from "./pages/overview";
+import { AssistantsPage, FeaturesPage } from "./pages/product";
 import { PositionPage, PositionsPage } from "./pages/positions";
 import { SettingsPage } from "./pages/settings";
 import { WhatIfPage } from "./pages/what-if";
@@ -32,11 +33,11 @@ function Header() {
       <nav aria-label="Site">
         <Link to="/sample">Sample</Link>
         {me && <Link to="/book">Your portfolio</Link>}
-        <Link className="narrow-hide" to="/how">
-          How it works
+        <Link className="narrow-hide" to="/features">
+          What it does
         </Link>
-        <Link className="narrow-hide" to="/developers">
-          API
+        <Link className="narrow-hide" to="/assistants">
+          AI assistants
         </Link>
         {me && (
           <button type="button" className="link" onClick={() => void post("/auth/logout").finally(check)}>
@@ -80,11 +81,13 @@ function Site() {
         <nav aria-label="Product">
           <h2>Product</h2>
           <Link to="/sample">Sample account</Link>
+          <Link to="/features">What it does and does not</Link>
           <Link to="/how">How it is worked out</Link>
           <Link to="/privacy">Privacy</Link>
         </nav>
         <nav aria-label="Developers">
           <h2>Developers</h2>
+          <Link to="/assistants">AI assistants (MCP)</Link>
           <Link to="/developers">API guide</Link>
           <a href="https://github.com/MChakrabartyy/provenance1.0">Source code</a>
         </nav>
@@ -124,6 +127,8 @@ const router = createBrowserRouter([
       { path: "/signup", element: <SignUpPage /> },
       { path: "/login", element: <LogInPage /> },
       { path: "/recover", element: <RecoverPage /> },
+      { path: "/features", element: <FeaturesPage /> },
+      { path: "/assistants", element: <AssistantsPage /> },
       { path: "/how", element: <HowPage /> },
       { path: "/developers", element: <DevelopersPage /> },
       { path: "/privacy", element: <PrivacyPage /> },

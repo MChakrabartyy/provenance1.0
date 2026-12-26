@@ -46,3 +46,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t unsum .
+      - run: |
+          docker run -d -p 8000:8000 --memory 512m --read-only unsum
+          for try in $(seq 20); do curl -sf localhost:8000/api/health && break; sleep 1; done
+          curl -sf localhost:8000/ | grep -q "<title>Unsum"
+          curl -sf localhost:8000/mcp -H "Content-Type: application/json" \
+            -H "Accept: application/json, text/event-stream" \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q explain_number

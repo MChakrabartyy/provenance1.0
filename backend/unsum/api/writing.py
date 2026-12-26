@@ -122,7 +122,7 @@ def preview(body: File, user: User) -> dict[str, Any]:
 
 
 @router.post("/imports", status_code=201, summary="Import a file")
-def add_import(body: File, user: User, conn: Conn) -> dict[str, Any]:
+def add_import(body: File, request: Request, user: User, conn: Conn) -> dict[str, Any]:
     _, kind, _, as_of, checked = _read(body)
     useful = [r for r in checked if r.checked.status != rows.IGNORED]
     if not useful:
@@ -171,6 +171,7 @@ def add_import(body: File, user: User, conn: Conn) -> dict[str, Any]:
             }
         )
     conn.execute(insert(t.rows), stored)
+    refresh.rates_for(conn, request.app.state.treasury, as_of)
     return {"id": import_id, "as_of": as_of, "counts": Counter(r["status"] for r in stored)}
 
 
@@ -314,7 +315,8 @@ def set_sector(symbol: str, body: NewSector, user: User, conn: Conn) -> Response
 
 @router.post("/refresh", summary="Fetch Treasury rates, missing sectors and, with a Tiingo key, latest prices")
 def refresh_data(request: Request, user: User, conn: Conn) -> dict[str, Any]:
-    return refresh.run(conn, user, request.app.state.settings, request.app.state.http)
+    state = request.app.state
+    return refresh.run(conn, user, state.settings, state.http, state.treasury)
 
 
 # ---- limits, scenarios, preferences ----

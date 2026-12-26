@@ -116,7 +116,10 @@ def _refused(status: int, message: str) -> JSONResponse:
 
 
 def _visitor(request: Request) -> str:
-    return request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
+    """The visitor's address. Behind a proxy it is in a header, and only the host knows which one can be trusted."""
+    name = request.app.state.settings.visitor_header
+    forwarded = request.headers.get(name, "").split(",")[0].strip() if name else ""
+    return forwarded or (request.client.host if request.client else "unknown")
 
 
 # ---- routes ----

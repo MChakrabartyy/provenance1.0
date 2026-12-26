@@ -49,8 +49,8 @@ function LiveData({ me }: { me: Me }) {
   return (
     <Section id="data" title="Fresh data">
       <p>
-        Unsum works from the prices in your files. It can also fetch Treasury rates, look up sectors in SEC filings, and
-        get the latest closing prices if you have your own free key from{" "}
+        Unsum works from the prices in your files, and fetches the Treasury rates for their dates by itself. It can also
+        look up sectors in SEC filings, and get the latest closing prices if you have your own free key from{" "}
         <a href="https://www.tiingo.com" rel="noreferrer" target="_blank">
           Tiingo
         </a>
