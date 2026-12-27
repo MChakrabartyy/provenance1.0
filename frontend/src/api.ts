@@ -111,8 +111,18 @@ export interface ScenarioResult {
   sectors: { name: string; result: string }[];
   names: { name: string; sector: string; result: string }[];
   working: Node;
+  curve: CurvePoint[];
   left_out: string[];
 }
+
+/** The scenario at one market move, and what a straight line from today's exposure would have said. */
+export interface CurvePoint {
+  move: string;
+  result: string;
+  straight: string;
+}
+
+export type Sensitivities = Record<"delta" | "gamma" | "vega" | "theta", Node>;
 
 export type LimitMeasure = "company" | "sector" | "gross" | "net";
 

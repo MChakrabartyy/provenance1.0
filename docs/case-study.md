@@ -15,6 +15,8 @@ across four accounts and nobody's screen says so.
   behaves like, using the volatility its own price implies.
 - **Working for every figure.** The engine does not return a number. It returns the whole calculation, so any total can
   be opened, step by step, until it reaches a line in an imported file.
+- **The shape of the risk.** A curve of gain or loss across market moves, beside the straight line that delta alone
+  predicts, and delta, gamma, vega and theta in dollars.
 - **An importer that does not guess.** It matches a broker's columns, shows how it read each line, and holds back rows
   whose numbers do not agree.
 - **A website and app** for computer and phone: overview, positions, what-if scenarios, limits, what changed between two
@@ -36,19 +38,19 @@ across four accounts and nobody's screen says so.
 
 ## Outcomes
 
-Measured on 26 December 2026 with `backend/scripts/measure.py`, on one development machine, with the container limited
-to 512 MB of memory and using SQLite. A hosted copy will differ.
+Measured on 27 December 2026 with `backend/scripts/measure.py`, on one development machine using SQLite. Memory was
+measured the day before, in the container limited to 512 MB. A hosted copy will differ.
 
 | What | Result |
 | --- | --- |
 | Calculations behind the sample's totals redone across 12 dates | 3,343, all correct |
-| Backend tests | 133, and those that use a database also run on Postgres |
-| Portfolio overview | 7 ms typical, 9 ms at the 95th percentile |
-| A market crash, with every option valued again | 8 ms typical |
-| The same question through the MCP server | 18 ms typical |
-| Importing a 5,000-row file | about 0.15 seconds |
-| Overview of 5,000 positions | about 0.6 seconds |
-| Memory in use after all of that | 124 MB |
+| Backend tests | 141, and those that use a database also run on Postgres |
+| Portfolio overview | 6 ms typical, 8 ms at the 95th percentile |
+| A market crash, with every option valued again | 7 ms typical |
+| The same question through the MCP server | 15 ms typical |
+| Importing a 5,000-row file | about 0.2 seconds |
+| Overview of 5,000 positions | about 0.5 seconds |
+| Memory in use after the same run | 124 MB |
 | Cost of data and software | $0 |
 
 The rebuild also found and fixed a mistake in the first version, which showed realised profit on options 100 times too

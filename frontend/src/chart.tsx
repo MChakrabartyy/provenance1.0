@@ -11,7 +11,7 @@ const LEFT = 2;
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 
 /** Round steps that cover the range in three to five lines. */
-function ticks(low: number, high: number): number[] {
+export function ticks(low: number, high: number): number[] {
   const rough = (high - low || 1) / 4;
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough) ?? rough;
@@ -21,18 +21,17 @@ function ticks(low: number, high: number): number[] {
   return made;
 }
 
-function short(n: number): string {
+export function short(n: number): string {
   const size = Math.abs(n);
   const sign = n < 0 ? "\u2212" : "";
   if (size >= 1e6) return `${sign}$${(size / 1e6).toFixed(1).replace(".0", "")}M`;
   return size >= 1e3 ? `${sign}$${Math.round(size / 1e3)}k` : `${sign}$${Math.round(size)}`;
 }
 
-export function HistoryChart({ points }: { points: Point[] }) {
+/** The width a chart has to fill, kept up to date. */
+export function useWidth() {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [over, setOver] = useState<number | null>(null);
-
   useEffect(() => {
     const element = box.current;
     if (!element) return;
@@ -40,6 +39,12 @@ export function HistoryChart({ points }: { points: Point[] }) {
     watch.observe(element);
     return () => watch.disconnect();
   }, []);
+  return { box, width };
+}
+
+export function HistoryChart({ points }: { points: Point[] }) {
+  const { box, width } = useWidth();
+  const [over, setOver] = useState<number | null>(null);
 
   const times = points.map((p) => Date.parse(`${p.on}T00:00:00Z`));
   const values = points.map((p) => Number(p.value));

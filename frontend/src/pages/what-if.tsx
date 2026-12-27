@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { ApiError, call, dataChanged, post, type ScenarioResult, type Shock, useAction, useLoad } from "../api";
+import { ApiError, call, dataChanged, post, type ScenarioResult, type Sensitivities, type Shock, useAction, useLoad } from "../api";
 import { NothingYet, PageHead, useBook, useDated } from "../book";
+import { Curve } from "../curve";
 import { dollars, plain, toFraction, toPercent } from "../format";
 import { Bar, Confirm, extent, Failed, Loading, Money, Problem, useTitle } from "../ui";
 import { Working } from "../working";
@@ -93,12 +94,61 @@ export function WhatIfPage() {
       </div>
       {result && !error && (
         <section className="panel">
-          <h2>How that was made</h2>
-          <Working node={result.working} />
+          <h2>At other market moves</h2>
+          <p className="legend">
+            <span>
+              <i className="key net" /> Your portfolio
+            </span>
+            <span>
+              <i className="key straight" /> If your options moved in a straight line
+            </span>
+          </p>
+          <Curve points={result.curve} at={spec ? JSON.parse(spec).market : "0"} />
         </section>
       )}
+      <div className="workings">
+        <Small />
+        {result && !error && (
+          <section className="panel">
+            <h2>How that was made</h2>
+            <Working node={result.working} />
+          </section>
+        )}
+      </div>
       {mine && <Saved shock={typeof shock === "string" ? null : shock} use={(s) => setDraft(fromShock(s))} />}
     </>
+  );
+}
+
+const SMALL: [keyof Sensitivities, string, string][] = [
+  ["delta", "Every share price rises 1%", "Delta"],
+  ["gamma", "Exposure your options gain from that rise", "Gamma"],
+  ["vega", "Volatility rises 1 point", "Vega"],
+  ["theta", "One day passes", "Theta"],
+];
+
+/** The Greeks, in dollars and in words. They do not depend on the moves chosen above. */
+function Small() {
+  const { data, error } = useLoad<Sensitivities>(useDated("/sensitivities"));
+  return (
+    <section className="panel">
+      <h2>What small moves do</h2>
+      <p className="hint">To the portfolio as it stands. Open one to see where it comes from.</p>
+      {error && <Failed error={error} />}
+      {!data && !error && <Loading what="the sensitivities" />}
+      {data &&
+        SMALL.map(([key, says, name]) => (
+          <details key={key} className="small-move">
+            <summary>
+              <span>
+                <span className="opens">{says}</span> <small>{name}</small>
+              </span>
+              <Money value={data[key].value} plus />
+            </summary>
+            <Working node={data[key]} />
+          </details>
+        ))}
+    </section>
   );
 }
 

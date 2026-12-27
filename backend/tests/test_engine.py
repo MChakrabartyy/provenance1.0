@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import math
+from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from tests.conftest import option, stock
+from unsum import store
 from unsum.engine import black_scholes, book, changes, limits, positions, scenarios, trace
 from unsum.engine.types import Market, SourceLine, Trade
 
@@ -189,3 +193,60 @@ def test_changes_split_trading_from_the_market():
     found = {c.symbol: c for c in changes.compare(old, new)[0]}
     assert (found["AAA"].traded, found["AAA"].market) == (500, 150)
     assert (found["BBB"].traded, found["BBB"].market) == (50, 0)
+
+
+# ---- the curve and the sensitivities ----
+
+
+SHOCKS = [
+    scenarios.Scenario(),
+    scenarios.Scenario(market=Decimal("-0.2"), volatility=Decimal("0.1")),
+    scenarios.Scenario(market=Decimal("0.07"), sectors={"Technology": Decimal("-0.3")}, names={"NVDA": Decimal("0.5")}),
+    scenarios.Scenario(market=Decimal("-1"), volatility=Decimal("-0.9")),
+    scenarios.Scenario(market=Decimal("4.2")),
+]
+
+
+@pytest.mark.parametrize("shock", SHOCKS)
+def test_every_point_on_the_curve_is_the_scenario_it_stands_for(shock):
+    sample = store.valued(store.Sample())
+    points = scenarios.curve(sample, shock)
+    assert [p.move for p in points] == sorted({p.move for p in points})
+    assert {Decimal(0), shock.market} <= {p.move for p in points} and points[0].move >= -1
+    for p in points:
+        assert p.result == scenarios.run(sample, replace(shock, market=p.move)).value
+
+
+def test_the_sensitivities_are_true_and_agree_with_the_textbook():
+    sample = store.valued(store.Sample())
+    found = scenarios.sensitivities(sample)
+    assert all(trace.check(tree) == [] for tree in found.values())
+    delta = gamma = vega = theta = 0.0
+    for p in sample.exposed:
+        size = float(p.holding.quantity * (p.holding.instrument.multiplier or 1))
+        spot = float(p.share_price.value)
+        delta += float(p.exposure.value) * 0.01
+        if p.holding.instrument.kind != "option":
+            continue
+        strike, years = float(p.holding.instrument.strike), float(p.days.value) / 365
+        rate, vol = float(p.rate.value), float(p.volatility.value)
+        d1 = (math.log(spot / strike) + (rate + vol * vol / 2) * years) / (vol * math.sqrt(years))
+        d2 = d1 - vol * math.sqrt(years)
+        bell = math.exp(-d1 * d1 / 2) / math.sqrt(2 * math.pi)
+        sign = 1 if p.holding.instrument.right == "call" else -1
+        # Gamma itself moves over that 1%, most of all close to expiry, so this takes the average of both ends.
+        higher = d1 + math.log(1.01) / (vol * math.sqrt(years))
+        ends = [math.exp(-d * d / 2) / (math.sqrt(2 * math.pi) * vol * math.sqrt(years)) for d in (d1, higher)]
+        gamma += size * spot * 0.01 * (ends[0] + ends[1] / 1.01) / 2
+        vega += size * spot * bell * math.sqrt(years) * 0.01
+        carry = sign * rate * strike * math.exp(-rate * years) * 0.5 * (1 + math.erf(sign * d2 / math.sqrt(2)))
+        theta += size * (-spot * bell * vol / (2 * math.sqrt(years)) - carry) / 365
+    for name, textbook in (("delta", delta), ("gamma", gamma), ("vega", vega), ("theta", theta)):
+        assert float(found[name].value) == pytest.approx(textbook, rel=0.02), name
+
+
+def test_shares_alone_have_no_curve():
+    made = book.build([stock("r1", "AAPL", 10, 200)], Market(date(2026, 12, 22)))
+    assert all(p.result == p.straight for p in scenarios.curve(made, scenarios.Scenario()))
+    found = scenarios.sensitivities(made)
+    assert (found["delta"].value, found["gamma"].value, found["vega"].value, found["theta"].value) == (20, 0, 0, 0)

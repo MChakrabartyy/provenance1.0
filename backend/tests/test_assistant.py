@@ -65,6 +65,7 @@ def test_every_tool_says_it_only_reads(address):
         "list_positions",
         "explain_number",
         "what_if",
+        "sensitivities",
         "what_changed",
         "check_limits",
         "rows_held_back",
@@ -94,6 +95,13 @@ def test_what_if_agrees_with_the_api(address):
         body = {"market": "-0.10", "names": {"NVDA": "-0.30"}}
         api = http.post(f"{address}/api/sample/scenario", json=body).json()
     assert Decimal(tool["result"]) == Decimal(api["result"]) < 0
+
+
+def test_sensitivities_are_split_by_sector(address):
+    answer = said(use(address, ("sensitivities", {}))[0])["answer"]
+    assert set(answer) == {"delta", "gamma", "vega", "theta"}
+    for figure in answer.values():
+        assert Decimal(figure["total"]) == sum(Decimal(v) for v in figure["sectors"].values())
 
 
 def test_mistakes_are_explained(address):

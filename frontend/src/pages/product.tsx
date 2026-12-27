@@ -54,6 +54,10 @@ const DOES: { group: string; items: Item[] }[] = [
         name: "What if",
         what: "Moves the market, a sector or one company, and values every option again at the new price.",
       },
+      {
+        name: "Curve and Greeks",
+        what: "Shows gain or loss across market moves, and delta, gamma, vega and theta in dollars.",
+      },
       { name: "What changed", what: "Splits the change between two dates into what you traded and what the market did." },
       { name: "Limits", what: "You set the rules, such as no company above 20%. Unsum shows where you are past them." },
       {

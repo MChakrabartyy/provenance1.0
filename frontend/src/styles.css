@@ -1384,6 +1384,39 @@ summary {
   stroke: var(--long);
 }
 
+.history .grid.zero {
+  stroke: var(--quiet);
+}
+
+.history .series.straight {
+  stroke: var(--quiet);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.key.straight {
+  height: 0;
+  border-top: 2px dashed var(--quiet);
+  background: none;
+}
+
+.small-move {
+  border-top: 1px solid var(--rule);
+}
+
+.small-move summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+.small-move small {
+  margin-left: 0.35rem;
+  color: var(--quiet);
+}
+
 .history .dot {
   stroke: var(--paper);
   stroke-width: 2;

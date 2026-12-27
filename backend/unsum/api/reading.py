@@ -172,8 +172,17 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
                 key=lambda row: Decimal(row["result"]),
             ),
             "working": show.node(result, 9),
+            "curve": [
+                {"move": show.amount(c.move), "result": show.amount(c.result), "straight": show.amount(c.straight)}
+                for c in scenarios.curve(book, spec)
+            ],
             "left_out": [p.holding.instrument.symbol for p in book.positions if _left_out(p)],
         }
+
+    @router.get("/sensitivities", summary="Delta, gamma, vega and theta for the whole portfolio, in dollars")
+    def sensitivities(portfolio: Source, as_of: AsOf = None) -> dict[str, Any]:
+        found = scenarios.sensitivities(valued(portfolio, as_of))
+        return {name: show.node(tree, 9) for name, tree in found.items()}
 
     @router.get("/limits", summary="Your limits and how close the portfolio is to each")
     def read_limits(portfolio: Source, as_of: AsOf = None) -> list[dict[str, Any]]:

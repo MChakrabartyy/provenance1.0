@@ -139,6 +139,18 @@ def create(app: FastAPI) -> tuple[MCPServer, Starlette]:
         found["answer"].pop("working", None)
         return found
 
+    @server.tool(title="Sensitivities", annotations=reads)
+    async def sensitivities(ctx: Context, as_of: AsOf = None) -> dict[str, Any]:
+        """Delta, gamma, vega and theta for the whole portfolio, in dollars and split by sector. In order: the gain or
+        loss from a 1% rise in every share price, the exposure the options gain from that rise, the gain or loss from
+        one more point of volatility, and from one day passing."""
+        found = await ask(ctx, "sensitivities", as_of=as_of)
+        found["answer"] = {
+            name: {"total": tree["value"], "sectors": {s["label"]: s["value"] for s in tree["children"]}}
+            for name, tree in found["answer"].items()
+        }
+        return found
+
     @server.tool(title="What changed", annotations=reads)
     async def what_changed(
         ctx: Context,
