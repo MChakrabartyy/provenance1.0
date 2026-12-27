@@ -10,11 +10,13 @@ from fastapi.responses import JSONResponse
 from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import Connection, delete, func, insert, select, update
 
-from unsum import db, security
+from unsum import db, guard, security
 from unsum import tables as t
 
 COOKIE = "unsum_session"
 MAX_TOKENS = 10
+NEW_ACCOUNTS_A_DAY = 200
+NEW_ACCOUNTS_A_DAY_FROM_ONE_PLACE = 20
 
 router = APIRouter()
 Conn = Annotated[Connection, Depends(db.connection)]
@@ -116,10 +118,22 @@ def _refused(status: int, message: str) -> JSONResponse:
 
 
 def _visitor(request: Request) -> str:
-    """The visitor's address. Behind a proxy it is in a header, and only the host knows which one can be trusted."""
-    name = request.app.state.settings.visitor_header
-    forwarded = request.headers.get(name, "").split(",")[0].strip() if name else ""
-    return forwarded or (request.client.host if request.client else "unknown")
+    return guard.visitor(request.scope, request.app.state.settings.visitor_header)
+
+
+def _check_password(conn: Connection, user: Any, given: str) -> bool | None:
+    """For someone already logged in. None when they have guessed too often."""
+    key = f"confirm:{user.id}"
+    if security.too_many_attempts(conn, key):
+        return None
+    if security.password_matches(user.password_hash, given):
+        return True
+    security.record_attempt(conn, key)
+    return False
+
+
+def _not_confirmed(answer: bool | None, message: str) -> JSONResponse:
+    return _refused(429, "Too many attempts. Try again in 15 minutes") if answer is None else _refused(403, message)
 
 
 # ---- routes ----
@@ -133,6 +147,9 @@ def sign_up(body: SignUp, request: Request, response: Response, conn: Conn) -> A
     security.record_attempt(conn, key)
     if conn.scalar(select(t.users.c.id).where(t.users.c.email == body.email)) is not None:
         return _refused(409, "There is already an account with that email. Log in instead")
+    here = (f"new-account:{_visitor(request)}", NEW_ACCOUNTS_A_DAY_FROM_ONE_PLACE, security.DAY)
+    if not security.within(conn, here, ("new-account", NEW_ACCOUNTS_A_DAY, security.DAY)):
+        return _refused(429, "No more accounts can be made today. The sample portfolio is open to everyone")
     code = security.new_recovery_code()
     user_id = conn.execute(
         insert(t.users).values(
@@ -206,8 +223,8 @@ def me(user: User) -> dict[str, Any]:
 
 @router.post("/password", status_code=204)
 def change_password(body: ChangePassword, request: Request, user: User, conn: Conn) -> Response:
-    if not security.password_matches(user.password_hash, body.current):
-        raise HTTPException(403, "Your current password is not right")
+    if not (right := _check_password(conn, user, body.current)):
+        return _not_confirmed(right, "Your current password is not right")
     conn.execute(
         update(t.users).where(t.users.c.id == user.id).values(password_hash=security.hash_password(body.password))
     )
@@ -217,9 +234,9 @@ def change_password(body: ChangePassword, request: Request, user: User, conn: Co
 
 
 @router.post("/recovery-code")
-def replace_recovery_code(body: Confirm, user: User, conn: Conn) -> dict[str, str]:
-    if not security.password_matches(user.password_hash, body.password):
-        raise HTTPException(403, "That password is not right")
+def replace_recovery_code(body: Confirm, user: User, conn: Conn) -> Any:
+    if not (right := _check_password(conn, user, body.password)):
+        return _not_confirmed(right, "That password is not right")
     code = security.new_recovery_code()
     stored = security.hash_password(security.plain_code(code))
     conn.execute(update(t.users).where(t.users.c.id == user.id).values(recovery_hash=stored))
@@ -229,8 +246,8 @@ def replace_recovery_code(body: Confirm, user: User, conn: Conn) -> dict[str, st
 @router.post("/delete", status_code=204)
 def delete_account(body: Confirm, user: User, conn: Conn) -> Response:
     """Removes the person and everything they imported."""
-    if not security.password_matches(user.password_hash, body.password):
-        raise HTTPException(403, "That password is not right")
+    if not (right := _check_password(conn, user, body.password)):
+        return _not_confirmed(right, "That password is not right")
     conn.execute(delete(t.users).where(t.users.c.id == user.id))
     response = Response(status_code=204)
     response.delete_cookie(COOKIE, path="/")

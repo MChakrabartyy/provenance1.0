@@ -187,7 +187,10 @@ export function PrivacyPage() {
       <h1>What Unsum stores</h1>
       <p className="lead">Only what it needs to show you your own numbers.</p>
       <h2>If you only look at the sample</h2>
-      <p>Nothing. There are no cookies, no analytics and no ads.</p>
+      <p>
+        Nothing. There are no cookies, no analytics and no ads. Your internet address is held in memory for up to 15
+        minutes to stop floods of requests, and is never saved.
+      </p>
       <h2>If you have an account</h2>
       <ul>
         <li>Your email, which is used to log you in and for nothing else</li>
@@ -201,8 +204,9 @@ export function PrivacyPage() {
       </ul>
       <p>One cookie keeps you logged in for up to 30 days. Logging out removes it.</p>
       <p>
-        To slow down password guessing, failed logins and sign-ups are counted against your internet address and email
-        over 15 minutes. Both are scrambled before they are stored.
+        To stop password guessing and misuse, sign-ups and failed logins are counted against your internet address and
+        email, and imports and updates against your account. The counts are scrambled before they are stored, and
+        cleared after a day.
       </p>
       <h2>Who else sees it</h2>
       <p>

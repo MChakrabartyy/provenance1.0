@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, Table, delete, func, insert, select, update
 
 from unsum import db, security, store
 from unsum import tables as t
@@ -23,6 +23,13 @@ from unsum.sources import refresh
 
 MAX_ROWS_KEPT = 50_000
 MAX_SCENARIOS = 30
+MAX_PRICES = 5_000
+MAX_SECTORS = 5_000
+# For everyone together, so that Unsum stops taking files before a free database is full.
+MAX_ROWS_IN_ALL = 400_000
+IMPORTS_AN_HOUR = 40
+REFRESHES_AN_HOUR = 10
+REFRESHES_A_DAY_IN_ALL = 300
 
 router = APIRouter()
 Conn = Annotated[Connection, Depends(db.connection)]
@@ -130,6 +137,10 @@ def add_import(body: File, request: Request, user: User, conn: Conn) -> dict[str
     mine = t.rows.c.user_id == user.id
     if (conn.scalar(select(func.count()).select_from(t.rows).where(mine)) or 0) + len(checked) > MAX_ROWS_KEPT:
         raise HTTPException(409, "Your account is full. Undo some older imports first")
+    if (conn.scalar(select(func.count()).select_from(t.rows)) or 0) + len(checked) > MAX_ROWS_IN_ALL:
+        raise HTTPException(503, "Unsum has no room for new files right now. What you already imported is safe")
+    if not security.within(conn, (f"import:{user.id}", IMPORTS_AN_HOUR, security.HOUR)):
+        raise HTTPException(429, f"You can import {IMPORTS_AN_HOUR} files an hour. Try again later")
 
     owner = "" if all(r.fields.get("account") for r in useful) else useful[0].checked.account
     content = hashlib.sha256(f"{kind}|{owner}|{as_of}|{body.text}".encode()).hexdigest()
@@ -295,8 +306,14 @@ def set_price(body: NewPrice, user: User, conn: Conn) -> Response:
     on = body.as_of or dates[-1]
     if on > date.today() + timedelta(days=1):
         raise HTTPException(422, "A price cannot be dated in the future")
+    _room(conn, t.prices, user.id, MAX_PRICES)
     saved.set_price(instrument.symbol, on, body.price, "manual")
     return Response(status_code=204)
+
+
+def _room(conn: Connection, kept: Table, user_id: int, most: int) -> None:
+    if (conn.scalar(select(func.count()).select_from(kept).where(kept.c.user_id == user_id)) or 0) >= most:
+        raise HTTPException(409, f"You can keep {most:,} of these, and you have reached that")
 
 
 @router.get("/sectors", summary="Sectors to choose from, and the ones you chose")
@@ -309,12 +326,16 @@ def sectors(user: User, conn: Conn) -> dict[str, Any]:
 def set_sector(symbol: str, body: NewSector, user: User, conn: Conn) -> Response:
     if len(symbol) > 20:
         raise HTTPException(422, "That symbol is too long")
+    _room(conn, t.sectors, user.id, MAX_SECTORS)
     store.Saved(conn, user).set_sector(symbol.upper(), body.sector.strip())
     return Response(status_code=204)
 
 
 @router.post("/refresh", summary="Fetch Treasury rates, missing sectors and, with a Tiingo key, latest prices")
 def refresh_data(request: Request, user: User, conn: Conn) -> dict[str, Any]:
+    mine = (f"refresh:{user.id}", REFRESHES_AN_HOUR, security.HOUR)
+    if not security.within(conn, mine, ("refresh", REFRESHES_A_DAY_IN_ALL, security.DAY)):
+        raise HTTPException(429, "Prices and sectors were updated many times already. Try again in an hour")
     state = request.app.state
     return refresh.run(conn, user, state.settings, state.http, state.treasury)
 

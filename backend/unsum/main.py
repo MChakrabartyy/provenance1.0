@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import Connection
 
-from unsum import assistant, config, db, site, store
+from unsum import assistant, config, db, guard, site, store
 from unsum.api import accounts, writing
 from unsum.api.reading import routes
 from unsum.sources.treasury import Feed
@@ -116,6 +116,8 @@ def create_app(settings: config.Settings | None = None, http: httpx.Client | Non
     app.router.routes.extend(tools_app.routes)
     if settings.site:
         site.serve(app, settings.site)
+    # Added last, so it runs first.
+    app.add_middleware(guard.Guard, header=settings.visitor_header, per_minute=settings.per_minute)
     return app
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
+import threading
 from datetime import UTC, datetime, timedelta
 
 from argon2 import PasswordHasher
@@ -18,8 +19,12 @@ SESSION_DAYS = 30
 ATTEMPT_WINDOW = timedelta(minutes=15)
 ATTEMPT_LIMIT = 10
 TOKEN_PREFIX = "unsum_"
+HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
 
 _hasher = PasswordHasher()
+# Each check takes 64 MB on purpose. Two at a time keeps a burst of logins from using up the memory.
+_turns = threading.BoundedSemaphore(2)
 # Checked when an email is unknown, so that takes as long as a wrong password.
 _DECOY = _hasher.hash(secrets.token_hex(16))
 _CODE_LETTERS = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
@@ -30,12 +35,14 @@ def now() -> datetime:
 
 
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    with _turns:
+        return _hasher.hash(password)
 
 
 def password_matches(stored: str | None, given: str) -> bool:
     try:
-        return _hasher.verify(stored or _DECOY, given) and stored is not None
+        with _turns:
+            return _hasher.verify(stored or _DECOY, given) and stored is not None
     except (VerificationError, InvalidHashError):
         return False
 
@@ -58,11 +65,21 @@ def plain_code(code: str) -> str:
     return "".join(c for c in code.upper() if c.isalnum())
 
 
-def too_many_attempts(conn: Connection, key: str) -> bool:
-    since = now() - ATTEMPT_WINDOW
-    conn.execute(delete(attempts).where(attempts.c.at < since))
-    count = conn.scalar(select(func.count()).select_from(attempts).where(attempts.c.key == digest(key)))
-    return (count or 0) >= ATTEMPT_LIMIT
+def too_many_attempts(
+    conn: Connection, key: str, limit: int = ATTEMPT_LIMIT, window: timedelta = ATTEMPT_WINDOW
+) -> bool:
+    conn.execute(delete(attempts).where(attempts.c.at < now() - DAY))
+    mine = (attempts.c.key == digest(key)) & (attempts.c.at >= now() - window)
+    return (conn.scalar(select(func.count()).select_from(attempts).where(mine)) or 0) >= limit
+
+
+def within(conn: Connection, *limits: tuple[str, int, timedelta]) -> bool:
+    """Counts one use against every (key, limit, window), unless one of them is already used up."""
+    if any(too_many_attempts(conn, *limit) for limit in limits):
+        return False
+    for key, _, _ in limits:
+        record_attempt(conn, key)
+    return True
 
 
 def record_attempt(conn: Connection, key: str) -> None:

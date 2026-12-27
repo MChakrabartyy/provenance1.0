@@ -19,7 +19,7 @@ async function send<T>(method: string, params: Record<string, unknown> = {}): Pr
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
   const reply = await response.json();
-  if (!response.ok || reply.error) throw new Error(reply.error?.message ?? "The server did not answer");
+  if (!response.ok || reply.error) throw new Error(reply.error?.message ?? reply.detail ?? "The server did not answer");
   return reply.result as T;
 }
 

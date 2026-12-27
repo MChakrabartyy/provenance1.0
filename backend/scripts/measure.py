@@ -2,7 +2,8 @@
 
     uv run python scripts/measure.py http://localhost:8000
 
-It signs up a throwaway account on that server, so point it at a local one.
+It signs up a throwaway account on that server, so point it at a local one. It waits when it meets the limit on
+requests, so it takes a few minutes.
 """
 
 from __future__ import annotations
@@ -30,7 +31,10 @@ def timed(name: str, call: Callable[[], httpx.Response], rounds: int = ROUNDS) -
     took = []
     for _ in range(rounds):
         began = time.perf_counter()
-        call().raise_for_status()
+        while (answer := call()).status_code == 429:
+            time.sleep(int(answer.headers["retry-after"]))
+            began = time.perf_counter()
+        answer.raise_for_status()
         took.append((time.perf_counter() - began) * 1000)
     slow = f", 95th percentile {statistics.quantiles(took, n=20)[-1]:.0f} ms" if rounds >= 100 else ""
     print(f"{name}: median {statistics.median(took):.0f} ms{slow}")

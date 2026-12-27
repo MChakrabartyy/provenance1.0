@@ -28,6 +28,7 @@ backend/
   unsum/importing/  CSV reading, column matching, option symbols, row checks.
   unsum/sources/    SEC (industry), Treasury (rates), Tiingo (prices, with the person's own key).
   unsum/api/        HTTP routes, sessions, tokens.
+  unsum/guard.py    Limits on requests per visitor and on their size, checked before anything else runs.
   unsum/assistant.py  The MCP server. Each tool asks the API, passing on the caller's token.
   unsum/site.py     Serves the built website, so one container is the whole product.
 ```
@@ -47,6 +48,20 @@ page have something real to work on. The site says once, beside the account, tha
 | MCP tools call the API | Tools with their own access to the data | One set of rules about who can see what, tested once |
 | One container | Separate hosting for the site and the API | It can move to any host |
 | Working returned by the API | Working rebuilt in the browser | One implementation, and it can be tested |
+
+## Limits
+
+Being used too much should make Unsum pause, never cost money. No paid service is called, and prices are fetched
+with each person's own key.
+
+- **In memory, in `guard.py`:** requests per visitor per minute for every API and MCP route, request size, and wrong
+  tokens. A request with no login, or with a token that cannot be real, is refused without opening a database
+  connection.
+- **In the database:** failed logins, new accounts a day (per address and in all), imports an hour, updates an hour and
+  a day in all, and how much each person and everyone together can store.
+
+The counts in memory belong to one process. Running several copies multiplies those limits by the number of copies.
+The limits in the database are shared.
 
 ## Not in this version
 

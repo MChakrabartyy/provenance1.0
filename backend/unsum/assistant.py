@@ -18,6 +18,9 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.applications import Starlette
+from starlette.types import Receive, Scope, Send
+
+from unsum import guard
 
 INSTRUCTIONS = """
 Unsum adds up a person's stocks and options across their brokerage accounts. "Exposure" is how much stock a position
@@ -45,10 +48,17 @@ def create(app: FastAPI) -> tuple[MCPServer, Starlette]:
         version="1.0",
     )
     reads = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-    inside = httpx.ASGITransport(app=app)
+
+    async def from_here(scope: Scope, receive: Receive, send: Send) -> None:
+        """Marks these requests in a way nobody outside can, so that they are not counted a second time."""
+        await app({**scope, guard.INSIDE: True}, receive, send)
+
+    inside = httpx.ASGITransport(app=from_here)
 
     async def ask(ctx: Context, route: str, /, *, body: Any = None, **query: Any) -> dict[str, Any]:
-        token = (ctx.headers or {}).get("authorization")
+        sent = ctx.headers or {}
+        token = sent.get("authorization")
+        passed_on = {guard.VISITOR: sent.get(guard.VISITOR, "unknown")}
         whose = "book" if token else "sample"
         params = {k: v for k, v in query.items() if v is not None}
         async with httpx.AsyncClient(transport=inside, base_url="http://unsum") as http:
@@ -57,7 +67,7 @@ def create(app: FastAPI) -> tuple[MCPServer, Starlette]:
                 f"/api/{whose}/{route}",
                 params=params,
                 json=body,
-                headers={"Authorization": token} if token else {},
+                headers=passed_on | ({"Authorization": token} if token else {}),
             )
         answer = response.json()
         if response.status_code >= 400:
