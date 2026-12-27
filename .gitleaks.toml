@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The curl example in the API guide says this where a token goes"
+regexes = ['''^YOUR_TOKEN$''']

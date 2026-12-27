@@ -20,7 +20,7 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
       - run: |
-          scan() { docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 "$@" --redact --no-banner --verbose; }
+          scan() { docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 "$@" --redact --no-banner --verbose --config /repo/.gitleaks.toml; }
           scan git /repo
           scan dir /repo/frontend/dist
 

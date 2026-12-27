@@ -31,6 +31,7 @@ across four accounts and nobody's screen says so.
 | Hold a doubtful row back instead of repairing it | A silent fix is a wrong total that nobody knows about |
 | A bad token is refused, never answered with the sample | An assistant must not mistake invented holdings for someone's own |
 | An import never fails because the Treasury is down | The rate is marked as assumed instead, and the working says so |
+| Too much use makes it pause, never bill | Limits per visitor and daily totals come before any work is done, and no paid service is called |
 | One container for the site, the API and the MCP server | It runs on any host that takes a container, and moving is not a rewrite |
 
 ## Outcomes
@@ -41,7 +42,7 @@ to 512 MB of memory and using SQLite. A hosted copy will differ.
 | What | Result |
 | --- | --- |
 | Calculations behind the sample's totals redone across 12 dates | 3,343, all correct |
-| Backend tests | 99, and those that use a database also run on Postgres |
+| Backend tests | 133, and those that use a database also run on Postgres |
 | Portfolio overview | 7 ms typical, 9 ms at the 95th percentile |
 | A market crash, with every option valued again | 8 ms typical |
 | The same question through the MCP server | 18 ms typical |
