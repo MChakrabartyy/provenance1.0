@@ -44,7 +44,7 @@ measured the day before, in the container limited to 512 MB. A hosted copy will 
 | What | Result |
 | --- | --- |
 | Calculations behind the sample's totals redone across 12 dates | 3,343, all correct |
-| Backend tests | 185, and those that use a database also run on Postgres |
+| Backend tests | 188, and those that use a database also run on Postgres |
 | Portfolio overview | 6 ms typical, 8 ms at the 95th percentile |
 | A market crash, with every option valued again | 7 ms typical |
 | The same question through the MCP server | 15 ms typical |

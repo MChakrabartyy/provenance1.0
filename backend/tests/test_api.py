@@ -571,3 +571,14 @@ def test_nothing_is_reported_as_saved_before_it_is(app):
     event.remove(app.state.engine, "commit", fail)
     assert answer.status_code == 500
     assert "set-cookie" not in answer.headers
+
+
+def test_every_company_over_a_limit_is_listed(person):
+    client = person("ada@example.com")
+    load(client, "Symbol,Quantity,Price\n" + "".join(f"AB{c},10,100\n" for c in "CDEFGHJKLMNPQRS"))
+    client.put("/api/book/limits", json={"measure": "company", "percent": "5"})
+    [limit] = client.get("/api/book/limits").json()
+    assert limit["over"] == len(limit["readings"]) == 15
+    client.put("/api/book/limits", json={"measure": "company", "percent": "50"})
+    [limit] = client.get("/api/book/limits").json()
+    assert (limit["over"], len(limit["readings"])) == (0, 12)

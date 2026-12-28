@@ -190,12 +190,13 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
         shown = []
         for limit in portfolio.limits():
             readings = limits.read(book, limit) if book else []
+            over = sum(1 for r in readings if r.over_by > 0)
             shown.append(
                 {
                     "id": limit.id,
                     "measure": limit.measure,
                     "percent": show.amount(limit.percent),
-                    "over": sum(1 for r in readings if r.over_by > 0),
+                    "over": over,
                     "readings": [
                         {
                             "subject": r.subject,
@@ -203,7 +204,7 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
                             "over_by": show.amount(r.over_by),
                             "working": show.node(r.share, 1),
                         }
-                        for r in readings[:12]
+                        for r in readings[: max(over, 12)]  # furthest over first, so every breach is there
                     ],
                 }
             )

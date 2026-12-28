@@ -200,3 +200,12 @@ def test_a_zero_that_agrees_is_fine(line):
 def test_a_holding_without_its_numbers_is_held_and_a_heading_is_not(line, status):
     [row] = load("Symbol,Description,Quantity,Price\n" + line + "\n")
     assert row.checked.status == status
+
+
+@pytest.mark.parametrize("mark", ["\t", ";"])
+def test_commas_inside_numbers_do_not_decide_how_a_file_is_split(mark):
+    line = mark.join(["AAPL", "10,000", "2,000.00", "20,000,000"])
+    text = mark.join(["Symbol", "Quantity", "Price", "Market Value"]) + "\n" + f"{line}\n" * 4
+    found = load("Positions, all accounts, in dollars\n" + text)
+    assert [r.checked.status for r in found] == ["ok"] * 4
+    assert Decimal(found[0].checked.data["quantity"]) == 10000
