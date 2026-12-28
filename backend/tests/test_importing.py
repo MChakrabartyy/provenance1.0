@@ -99,6 +99,13 @@ TRADES = "Date,Action,Symbol,Quantity,Price\n"
     [
         ("2026-12-01,YOU BOUGHT PINTEREST INC,PINS,10,30", "ok", None),
         ("2026-12-01,Dividend,XOM,,", "ignored", None),
+        ("2026-12-02,Sell,AAPL,,", "held", "missing"),
+        (",Sell,AAPL,,", "held", "missing"),
+        ("2026-12-02,Sell,,,", "held", "missing"),
+        ("2026-12-02,Fiddle,AAPL,,", "held", "missing"),
+        ("2026-12-02,,,,", "ignored", None),
+        ("Sales are shown before fees,is for you,only,,", "ignored", None),
+        ("Ask before you buy or sell,,,,", "ignored", None),
         ("2027-06-01,Buy,XOM,1,100", "held", "future_date"),
         ("2026-12-01,Buy,XOM,1,-5", "held", "bad_price"),
         ("2026-12-01,Buy,XOM,1,", "held", "missing"),
@@ -178,3 +185,18 @@ def test_a_zero_does_not_hide_a_value_that_disagrees(line):
 def test_a_zero_that_agrees_is_fine(line):
     [row] = load("Symbol,Quantity,Price,Market Value\n" + line + "\n")
     assert row.checked.status == "ok"
+
+
+@pytest.mark.parametrize(
+    ("line", "status"),
+    [
+        ("AAPL,APPLE INC,,", "held"),
+        ("MSFT 03/19/2027 470.00 C,,--,--", "held"),
+        ("Equities,,,", "ignored"),
+        ("only,for your information,,", "ignored"),
+        ("Account Total,,,", "ignored"),
+    ],
+)
+def test_a_holding_without_its_numbers_is_held_and_a_heading_is_not(line, status):
+    [row] = load("Symbol,Description,Quantity,Price\n" + line + "\n")
+    assert row.checked.status == status

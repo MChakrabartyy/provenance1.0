@@ -136,7 +136,7 @@ def check(fields: dict[str, str], kind: str, account: str, as_of: date, accept_v
     named = fields.get("account", "").strip()
     owner = named if named and not is_blank(named) else account
     symbol = fields.get("symbol", "").strip()
-    if _is_furniture(symbol, fields):
+    if _is_furniture(symbol, fields, kind):
         return Checked(IGNORED, owner, reason="Not a holding or a trade")
     try:
         if kind == POSITIONS:
@@ -155,11 +155,32 @@ def check(fields: dict[str, str], kind: str, account: str, as_of: date, accept_v
     return Checked(OK, owner, data)
 
 
-def _is_furniture(symbol: str, fields: dict[str, str]) -> bool:
-    """Subtotals, disclaimers and spacer lines."""
+def _is_furniture(symbol: str, fields: dict[str, str], kind: str) -> bool:
+    """Subtotals, headings, disclaimers and spacer lines."""
     if symbol.lower().startswith(_NOT_HOLDINGS) or fields.get("account", "").lower().startswith(_NOT_HOLDINGS):
         return True
-    return all(is_blank(fields.get(name)) for name in ("quantity", "price", "value"))
+    if not all(is_blank(fields.get(name)) for name in ("quantity", "price", "value")):
+        return False
+    # Without a number it can still be a holding or a trade that lost them, and leaving that out has to be seen.
+    if kind == POSITIONS:
+        return not _names_something(symbol) or symbol != symbol.upper()
+    # Words of a disclaimer can pass for a symbol or an action, so one of the three is not enough.
+    clues = (_is_day(fields.get("date")), verb(fields.get("action", "")) is not None, _names_something(symbol))
+    return sum(clues) < 2
+
+
+def _names_something(symbol: str) -> bool:
+    try:
+        return bool(symbols.parse(symbol))
+    except (symbols.UnknownSymbol, Unreadable):
+        return False
+
+
+def _is_day(text: str | None) -> bool:
+    try:
+        return day(text) is not None
+    except Unreadable:
+        return False
 
 
 def _position(fields: dict[str, str], symbol: str, accept_value: bool) -> dict[str, Any]:
