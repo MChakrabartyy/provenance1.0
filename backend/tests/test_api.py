@@ -578,10 +578,19 @@ def test_every_company_over_a_limit_is_listed(person):
     load(client, "Symbol,Quantity,Price\n" + "".join(f"AB{c},10,100\n" for c in "CDEFGHJKLMNPQRS"))
     client.put("/api/book/limits", json={"measure": "company", "percent": "5"})
     [limit] = client.get("/api/book/limits").json()
+    assert limit["measurable"]
     assert limit["over"] == len(limit["readings"]) == 15
     client.put("/api/book/limits", json={"measure": "company", "percent": "50"})
     [limit] = client.get("/api/book/limits").json()
     assert (limit["over"], len(limit["readings"])) == (0, 12)
+
+
+def test_a_limit_is_not_called_met_when_there_is_no_net_worth_to_measure_it_by(person):
+    client = person("ada@example.com")
+    client.put("/api/book/limits", json={"measure": "gross", "percent": "50"})
+    load(client, "Symbol,Quantity,Price\nAAPL,-10,100\n")
+    [limit] = client.get("/api/book/limits").json()
+    assert (limit["measurable"], limit["over"], limit["readings"]) == (False, 0, [])
 
 
 def test_a_file_with_an_unknown_quantity_column_can_be_set_up(person):

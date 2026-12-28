@@ -196,6 +196,8 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
                     "id": limit.id,
                     "measure": limit.measure,
                     "percent": show.amount(limit.percent),
+                    # False when net worth is zero or less: nothing was checked, so 0 over is not an all-clear.
+                    "measurable": book is not None and limits.measurable(book),
                     "over": over,
                     "readings": [
                         {

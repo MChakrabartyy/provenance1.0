@@ -209,3 +209,23 @@ def test_commas_inside_numbers_do_not_decide_how_a_file_is_split(mark):
     found = load("Positions, all accounts, in dollars\n" + text)
     assert [r.checked.status for r in found] == ["ok"] * 4
     assert Decimal(found[0].checked.data["quantity"]) == 10000
+
+
+@pytest.mark.parametrize("symbol", ["CASH", "USD"])
+@pytest.mark.parametrize("rest", ["100,80,8000", "100,80,", "100,,8000"])
+def test_a_ticker_that_spells_cash_is_a_share_when_it_has_a_share_price(symbol, rest):
+    [row] = load(f"Symbol,Quantity,Price,Market Value\n{symbol},{rest}\n")
+    data = row.checked.data
+    assert (data["symbol"], data["kind"], data["quantity"]) == (symbol, "stock", "100")
+    assert Decimal(data["price"]) == 80
+
+
+@pytest.mark.parametrize("rest", ["100,1.00,100", "100,,100", ",,100", "100,,", "0,0,100"])
+def test_cash_at_a_dollar_each_is_still_cash(rest):
+    [row] = load(f"Symbol,Quantity,Price,Market Value\nCASH,{rest}\n")
+    assert (row.checked.data["kind"], Decimal(row.checked.data["quantity"])) == ("cash", 100)
+
+
+def test_buying_the_bank_called_cash_is_a_trade():
+    [row] = load("Date,Action,Symbol,Quantity,Price\n12/01/2026,Buy,CASH,10,80\n")
+    assert (row.checked.status, row.checked.data["symbol"], row.checked.data["kind"]) == ("ok", "CASH", "stock")
