@@ -11,4 +11,5 @@ the slower [limits](guard.md).
 Postgres when live, SQLite on a laptop. The tests that use a database run on both in GitHub's checks.
 
 **How it fails:** with no `DATABASE_URL` the [sample](sample.md) still works and accounts are off. An error during a request
-undoes everything that request wrote.
+undoes everything that request wrote. The transaction is committed before the answer is sent, because FastAPI's default
+is the other way round and would let a person be told "saved" too early.
