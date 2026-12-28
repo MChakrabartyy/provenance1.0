@@ -6,7 +6,7 @@ import { count, show } from "./format";
 import { Failed, Loading, Problem } from "./ui";
 
 /** Fetches the children of a part that was sent without them. */
-type Fetch = (path: string[]) => Promise<Node>;
+export type Fetch = (path: string[]) => Promise<Node>;
 
 const SIGNS: Record<string, string> = { product: "×", difference: "\u2212", quotient: "÷" };
 
@@ -152,7 +152,7 @@ function Row({
   );
 }
 
-/** A complete working, already in hand. */
+/** A working already in hand. If it is cut short, `fetch` reads the parts below as they are opened. */
 export function Working({ node, at = [], fetch }: { node: Node; at?: string[]; fetch?: Fetch }) {
   return (
     <div className="working">

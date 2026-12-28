@@ -7,7 +7,7 @@ import pytest
 
 from unsum import sample
 from unsum.importing import rows, symbols, table
-from unsum.importing.text import Unreadable, day, number
+from unsum.importing.text import Unreadable, clock, day, number
 
 AS_OF = date(2026, 12, 22)
 
@@ -99,6 +99,13 @@ TRADES = "Date,Action,Symbol,Quantity,Price\n"
     [
         ("2026-12-01,YOU BOUGHT PINTEREST INC,PINS,10,30", "ok", None),
         ("2026-12-01,Dividend,XOM,,", "ignored", None),
+        ("2026-12-02,Sell,AAPL,,", "held", "missing"),
+        (",Sell,AAPL,,", "held", "missing"),
+        ("2026-12-02,Sell,,,", "held", "missing"),
+        ("2026-12-02,Fiddle,AAPL,,", "held", "missing"),
+        ("2026-12-02,,,,", "ignored", None),
+        ("Sales are shown before fees,is for you,only,,", "ignored", None),
+        ("Ask before you buy or sell,,,,", "ignored", None),
         ("2027-06-01,Buy,XOM,1,100", "held", "future_date"),
         ("2026-12-01,Buy,XOM,1,-5", "held", "bad_price"),
         ("2026-12-01,Buy,XOM,1,", "held", "missing"),
@@ -141,3 +148,64 @@ def test_a_trade_number_is_enough_to_know_a_trade():
     a = _keys("Date,Action,Symbol,Quantity,Price,Trade ID,Order ID\n2026-10-01,Buy,AAPL,10,200,5,77\n")
     b = _keys("Date,Action,Symbol,Quantity,Price,Trade ID,Order ID\n10/01/2026,Bought,AAPL,10.0,200.00,5,77\n")
     assert a == b
+
+
+def test_the_same_trade_written_differently_is_the_same_trade():
+    head = "Date,Action,Symbol,Quantity,Price\n"
+    plain = _keys(head + "2026-12-22,Sell,AAPL,10,100\n")
+    assert _keys(head + "12/22/2026,YOU SOLD APPLE INC,aapl,-10.0,$100.00\n") == plain
+    assert _keys(head + "12/22/2026,Buy,AAPL,10.0,100.00\n") != plain
+    morning = _keys(head + "2026-12-22 09:30,Sell,AAPL,10,100\n")
+    assert morning == _keys(head + "12/22/2026 9:30:00 AM,Sell,AAPL,10,100\n")
+    assert morning != _keys(head + "2026-12-22 15:30,Sell,AAPL,10,100\n")
+
+
+@pytest.mark.parametrize(
+    ("text", "time"),
+    [
+        ("2026-12-22T15:04:05Z", "15:04:05"),
+        ("12/22/2026, 3:04 PM", "15:04:00"),
+        ("12/22/2026 12:01 am", "00:01:00"),
+        ("2026-12-22 09:30:00.250", "09:30:00.250000"),
+        ("2026-12-22", None),
+        ("2026-12-22 25:00", None),
+    ],
+)
+def test_times(text, time):
+    assert clock(text) == time
+
+
+@pytest.mark.parametrize("line", ["AAPL,10,100,0", "AAPL,0,100,1000", "AAPL,0,,1000"])
+def test_a_zero_does_not_hide_a_value_that_disagrees(line):
+    [row] = load("Symbol,Quantity,Price,Market Value\n" + line + "\n")
+    assert (row.checked.status, row.checked.rule) == ("held", "value_mismatch")
+
+
+@pytest.mark.parametrize("line", ["AAPL,0,100,0", "AAPL,10,0,0", "AAPL,10,0.05,0"])
+def test_a_zero_that_agrees_is_fine(line):
+    [row] = load("Symbol,Quantity,Price,Market Value\n" + line + "\n")
+    assert row.checked.status == "ok"
+
+
+@pytest.mark.parametrize(
+    ("line", "status"),
+    [
+        ("AAPL,APPLE INC,,", "held"),
+        ("MSFT 03/19/2027 470.00 C,,--,--", "held"),
+        ("Equities,,,", "ignored"),
+        ("only,for your information,,", "ignored"),
+        ("Account Total,,,", "ignored"),
+    ],
+)
+def test_a_holding_without_its_numbers_is_held_and_a_heading_is_not(line, status):
+    [row] = load("Symbol,Description,Quantity,Price\n" + line + "\n")
+    assert row.checked.status == status
+
+
+@pytest.mark.parametrize("mark", ["\t", ";"])
+def test_commas_inside_numbers_do_not_decide_how_a_file_is_split(mark):
+    line = mark.join(["AAPL", "10,000", "2,000.00", "20,000,000"])
+    text = mark.join(["Symbol", "Quantity", "Price", "Market Value"]) + "\n" + f"{line}\n" * 4
+    found = load("Positions, all accounts, in dollars\n" + text)
+    assert [r.checked.status for r in found] == ["ok"] * 4
+    assert Decimal(found[0].checked.data["quantity"]) == 10000

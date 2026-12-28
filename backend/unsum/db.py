@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Annotated
 
 from alembic import command
 from alembic.config import Config
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy import Connection, Engine, create_engine, event, text
 
 MIGRATIONS = Path(__file__).parent / "migrations"
@@ -45,3 +46,8 @@ def connection(request: Request) -> Iterator[Connection]:
         raise HTTPException(503, "Accounts are not switched on here yet. The sample portfolio works without one")
     with engine.begin() as conn:
         yield conn
+
+
+# "function" commits before the answer is sent. By default FastAPI would commit after it, so a person could be
+# told that something is saved when it is not, or not yet.
+Conn = Annotated[Connection, Depends(connection, scope="function")]

@@ -8,6 +8,7 @@ from typing import Any
 from unsum.engine.book import Book, Position, Problem
 from unsum.engine.trace import Node
 from unsum.engine.types import SourceLine
+from unsum.importing.table import REQUIRED
 from unsum.portfolio import StoredRow
 from unsum.reference import known_titles
 
@@ -93,7 +94,8 @@ def held_row(r: StoredRow) -> dict[str, Any]:
         "line": r.line,
         "text": r.text,
         "account": r.account,
-        "fields": r.fields,
+        # A row that was cut short has no text for its last columns. They are offered empty, to be filled in.
+        "fields": dict.fromkeys(REQUIRED[r.kind], "") | r.fields,
         "rule": r.rule,
         "reason": r.reason,
     }

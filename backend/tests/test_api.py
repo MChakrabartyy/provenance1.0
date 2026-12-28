@@ -7,6 +7,7 @@ from decimal import Decimal
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from tests.conftest import PASSWORD
 from unsum.config import Settings
@@ -261,6 +262,34 @@ def test_overlapping_trade_files_count_each_trade_once(person):
     assert client.get("/api/book/positions").json()[0]["quantity"] == "11"
 
 
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["2026-11-02 15:00,Buy,XOM,1,120", "2026-11-02 12:00,Sell,XOM,1,110", "2026-11-02 09:00,Buy,XOM,1,100"],
+        [
+            "2026-11-03,Buy,CVX,1,50",
+            "2026-11-02,Buy,XOM,1,120",
+            "2026-11-02,Sell,XOM,1,110",
+            "2026-11-02,Buy,XOM,1,100",
+        ],
+        [
+            "2026-11-02,Buy,XOM,1,100",
+            "2026-11-02,Sell,XOM,1,110",
+            "2026-11-02,Buy,XOM,1,120",
+            "2026-11-03,Buy,CVX,1,50",
+        ],
+    ],
+    ids=["with times", "newest first", "oldest first"],
+)
+def test_trades_on_one_day_are_replayed_in_the_order_they_happened(person, lines):
+    client = person("ada@example.com")
+    load(client, "Date,Action,Symbol,Quantity,Price\n" + "\n".join(lines) + "\n", "trades.csv")
+    [held] = [p for p in client.get("/api/book/positions").json() if p["symbol"] == "XOM"]
+    assert (held["quantity"], float(held["price"]), float(held["gain"])) == ("1", 120, 0)
+    detail = client.get(f"/api/book/positions/{held['id']}").json()
+    assert float(detail["realized"]) == 10
+
+
 UNCLEAR = "Date,Action,Symbol,Quantity,Price\n2026-11-02,Buy,XOM,ten,100\n"
 CLEAR = UNCLEAR.replace("ten", "10")
 
@@ -486,3 +515,81 @@ def test_the_visitor_header_is_ignored_unless_the_host_sets_one(settings):
             for n in range(30)
         ]
     assert codes[0] == 401 and codes[-1] == 429
+
+
+def test_a_row_that_was_cut_short_can_be_completed(person):
+    client = person("ada@example.com")
+    load(client, "Date,Action,Symbol,Quantity,Price\n2026-11-02,Buy,XOM,10\n", "trades.csv")
+    [row] = client.get("/api/book/held").json()
+    assert row["fields"]["price"] == ""
+    assert client.patch(f"/api/book/rows/{row['id']}", json={"fields": {"price": "100"}}).json()["status"] == "ok"
+    assert owned(client) == ["10"]
+
+
+def test_a_file_with_an_unknown_price_column_can_be_set_up_as_trades(person):
+    client = person("ada@example.com")
+    file = {"filename": "t.csv", "text": "Date,Action,Symbol,Quantity,Execution Rate\n2026-11-02,Buy,XOM,10,100\n"}
+    assert client.post("/api/book/imports/preview", json=file).json()["kind"] == "positions"
+
+    file["kind"] = "trades"
+    seen = client.post("/api/book/imports/preview", json=file).json()
+    assert (seen["kind"], seen["missing"], seen["rows"]) == ("trades", ["price"], [])
+    assert seen["mapping"]["date"] == 0
+    refused = client.post("/api/book/imports", json=file)
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Choose a column for: price")
+
+    file["mapping"] = seen["mapping"] | {"price": 4}
+    seen = client.post("/api/book/imports/preview", json=file).json()
+    assert (seen["missing"], seen["counts"]) == ([], {"ok": 1})
+    assert client.post("/api/book/imports", json=file).status_code == 201
+
+
+def test_every_limit_reading_can_be_followed_down_to_the_line_in_the_file(without_database):
+    found = without_database.get("/api/sample/limits").json()
+    assert any(len(limit["readings"]) > 1 for limit in found)
+    for limit in found:
+        for reading in limit["readings"]:
+            path, node = [], reading["working"]
+            while node["children"] or node["hidden"]:
+                if node["hidden"]:
+                    asked = {"subject": reading["subject"], "path": path}
+                    node = without_database.get(f"/api/sample/limits/{limit['measure']}/working", params=asked).json()
+                path.append(node["children"][0]["key"])
+                node = node["children"][0]
+            assert node["lines"][0]["file"].endswith(".csv")
+    missing = without_database.get("/api/sample/limits/company/working", params={"subject": "Nobody"})
+    assert missing.status_code == 404
+
+
+def test_nothing_is_reported_as_saved_before_it_is(app):
+    def fail(_conn):
+        raise RuntimeError("the database went away")
+
+    client = TestClient(app, raise_server_exceptions=False)
+    event.listen(app.state.engine, "commit", fail)
+    answer = client.post("/api/auth/signup", json={"email": "ada@example.com", "password": PASSWORD})
+    event.remove(app.state.engine, "commit", fail)
+    assert answer.status_code == 500
+    assert "set-cookie" not in answer.headers
+
+
+def test_every_company_over_a_limit_is_listed(person):
+    client = person("ada@example.com")
+    load(client, "Symbol,Quantity,Price\n" + "".join(f"AB{c},10,100\n" for c in "CDEFGHJKLMNPQRS"))
+    client.put("/api/book/limits", json={"measure": "company", "percent": "5"})
+    [limit] = client.get("/api/book/limits").json()
+    assert limit["over"] == len(limit["readings"]) == 15
+    client.put("/api/book/limits", json={"measure": "company", "percent": "50"})
+    [limit] = client.get("/api/book/limits").json()
+    assert (limit["over"], len(limit["readings"])) == (0, 12)
+
+
+def test_a_file_with_an_unknown_quantity_column_can_be_set_up(person):
+    client = person("ada@example.com")
+    text = "Report for Ada\nTicker,Position Size,Last Price\nAAPL,10,200\n"
+    file = {"filename": "p.csv", "text": text, "as_of": "2026-12-22"}
+    seen = client.post("/api/book/imports/preview", json=file).json()
+    assert (seen["missing"], seen["headers"]) == (["quantity"], ["Ticker", "Position Size", "Last Price"])
+    file["mapping"] = seen["mapping"] | {"quantity": 1}
+    assert client.post("/api/book/imports", json=file).status_code == 201
+    assert owned(client) == ["10"]

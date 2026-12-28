@@ -66,6 +66,7 @@ class Trade:
     price: Decimal
     on: date
     line: SourceLine
+    turn: int = 0  # its place among trades on the same day
 
 
 @dataclass(frozen=True)

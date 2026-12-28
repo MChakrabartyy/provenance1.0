@@ -10,6 +10,7 @@ import csv
 import re
 from dataclasses import dataclass
 from datetime import date
+from itertools import islice
 
 from unsum.importing.text import find_date
 
@@ -90,11 +91,20 @@ def match_columns(headers: tuple[str, ...] | list[str]) -> dict[str, int]:
     return found
 
 
+def _columns_known(source: list[str], delimiter: str) -> int:
+    """How many columns the best header row has when the file is split this way. Counting the characters
+    instead would go wrong on numbers such as 10,000."""
+    try:
+        return max(
+            (len(match_columns(cells)) for cells in islice(csv.reader(source, delimiter=delimiter), _SEARCH)), default=0
+        )
+    except csv.Error:
+        return 0
+
+
 def _lines(text: str) -> list[Line]:
     source = text.lstrip("\ufeff").splitlines()
-    sample = "\n".join(source[:_SEARCH])
-    delimiter = max(",\t;", key=sample.count)
-    reader = csv.reader(source, delimiter=delimiter)
+    reader = csv.reader(source, delimiter=max(",\t;", key=lambda mark: _columns_known(source, mark)))
     lines, previous = [], 0
     try:
         for cells in reader:
@@ -112,12 +122,14 @@ def read(text: str) -> Table:
     if "\x00" in text or text.startswith("PK"):
         raise NotATable("This looks like a spreadsheet. Save it as CSV and try again")
     lines = _lines(text)
-    for index, line in enumerate(lines[:_SEARCH]):
-        mapping = match_columns(line.cells)
-        if "symbol" in mapping and "quantity" in mapping:
-            break
-    else:
-        raise NotATable("No row names both a symbol column and a quantity column")
+    found = [match_columns(line.cells) for line in lines[:_SEARCH]]
+    index = next((i for i, columns in enumerate(found) if "symbol" in columns and "quantity" in columns), None)
+    if index is None:
+        # Perhaps a header with a name nobody has met yet. The person can say which column is which.
+        index = max(range(len(found)), key=lambda i: len(found[i]), default=None)
+        if index is None or len(found[index]) < 2:
+            raise NotATable("No row in this file names its columns, such as symbol, quantity and price")
+    line, mapping = lines[index], found[index]
     kind = TRADES if "date" in mapping and "price" in mapping and "value" not in mapping else POSITIONS
     rows = tuple(r for r in lines[index + 1 :] if any(r.cells))
     if not rows:

@@ -19,7 +19,7 @@ NEW_ACCOUNTS_A_DAY = 200
 NEW_ACCOUNTS_A_DAY_FROM_ONE_PLACE = 20
 
 router = APIRouter()
-Conn = Annotated[Connection, Depends(db.connection)]
+Conn = db.Conn
 
 
 def _email(value: str) -> str:

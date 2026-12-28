@@ -161,14 +161,18 @@ function Attention() {
 
 /** One problem, with the way to settle it if there is one. */
 function Left({ problem }: { problem: Issue }) {
-  const { mine } = useBook();
+  const { mine, overview } = useBook();
   const [price, setPrice] = useState("");
   const { busy, error, run } = useAction();
   const priced = mine && problem.symbol && ["no_price", "no_share_price", "old_price"].includes(problem.code);
   const save = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
-      await call("PUT", "/book/prices", { symbol: problem.symbol, price: price.replace(/[$,\s]/g, "") });
+      await call("PUT", "/book/prices", {
+        symbol: problem.symbol,
+        price: price.replace(/[$,\s]/g, ""),
+        as_of: overview.as_of,
+      });
       dataChanged();
     });
   };

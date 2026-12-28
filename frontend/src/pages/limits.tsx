@@ -1,9 +1,9 @@
-import { type FormEvent, useState } from "react";
-import { call, dataChanged, type Limit, type LimitMeasure, useAction, useLoad } from "../api";
+import { type FormEvent, useCallback, useState } from "react";
+import { call, dataChanged, get, type Limit, type LimitMeasure, useAction, useLoad } from "../api";
 import { PageHead, useBook, useDated } from "../book";
 import { dollars, plain } from "../format";
 import { Confirm, Failed, Field, Loading, Pick, Problem, useTitle } from "../ui";
-import { Working } from "../working";
+import { type Fetch, Working } from "../working";
 
 const RULES: Record<LimitMeasure, string> = {
   company: "No company or fund above",
@@ -89,12 +89,22 @@ function One({ limit, empty }: { limit: Limit; empty: boolean }) {
                 {over ? `${dollars(r.over_by)} over` : `${dollars(r.over_by.replace("-", ""))} left`}
               </span>
             </summary>
-            <Working node={r.working} />
+            <ReadingWorking measure={limit.measure} reading={r} />
           </details>
         );
       })}
     </section>
   );
+}
+
+function ReadingWorking({ measure, reading }: { measure: LimitMeasure; reading: Limit["readings"][number] }) {
+  const { base, on } = useBook();
+  const query = `${base}/limits/${measure}/working?subject=${encodeURIComponent(reading.subject)}${on ? `&as_of=${on}` : ""}`;
+  const fetch: Fetch = useCallback(
+    (path) => get(query + path.map((key) => `&path=${encodeURIComponent(key)}`).join("")),
+    [query],
+  );
+  return <Working node={reading.working} fetch={fetch} />;
 }
 
 function Add() {

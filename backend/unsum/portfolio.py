@@ -108,6 +108,15 @@ def _from_snapshot(account: str, rows: list[StoredRow], as_of: date) -> list[Hol
     return made
 
 
+def _as_they_happened(rows: list[StoredRow]) -> list[StoredRow]:
+    """By time where the file gives one. Otherwise by line, read upwards in files that list the newest trade first."""
+    files: dict[int, list[StoredRow]] = defaultdict(list)
+    for r in sorted(rows, key=lambda r: r.line):
+        files[r.import_id].append(r)
+    step = {i: -1 if f[0].data["date"] > f[-1].data["date"] else 1 for i, f in files.items()}
+    return sorted(rows, key=lambda r: (r.data["date"], r.data.get("time", ""), r.import_id, r.line * step[r.import_id]))
+
+
 def _from_trades(account: str, rows: list[StoredRow], as_of: date) -> list[Holding]:
     instruments = {r.data["symbol"]: instrument_of(r.data) for r in rows}
     trades = [
@@ -117,8 +126,9 @@ def _from_trades(account: str, rows: list[StoredRow], as_of: date) -> list[Holdi
             Decimal(r.data["price"]),
             date.fromisoformat(r.data["date"]),
             _source(r),
+            turn,
         )
-        for r in rows
+        for turn, r in enumerate(_as_they_happened(rows))
     ]
     built = positions.build(trades, as_of, {s: i.multiplier for s, i in instruments.items()})
     first_row = {}
