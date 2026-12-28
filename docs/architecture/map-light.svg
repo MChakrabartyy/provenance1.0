@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-label="Map of the architecture notes and the links between them" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="15">
+<rect width="1200" height="760" fill="#ffffff"/>
+<g stroke="#c9ced6" stroke-width="1.2">
+<line x1="356.3" y1="153.5" x2="567.0" y2="417.0"/>
+<line x1="356.3" y1="153.5" x2="248.4" y2="40.0"/>
+<line x1="356.3" y1="153.5" x2="573.8" y2="311.9"/>
+<line x1="356.3" y1="153.5" x2="342.8" y2="295.9"/>
+<line x1="356.3" y1="153.5" x2="319.3" y2="100.0"/>
+<line x1="356.3" y1="153.5" x2="397.2" y2="362.0"/>
+<line x1="567.0" y1="417.0" x2="388.9" y2="531.2"/>
+<line x1="567.0" y1="417.0" x2="518.8" y2="583.5"/>
+<line x1="567.0" y1="417.0" x2="762.4" y2="311.5"/>
+<line x1="567.0" y1="417.0" x2="573.8" y2="311.9"/>
+<line x1="567.0" y1="417.0" x2="342.8" y2="295.9"/>
+<line x1="567.0" y1="417.0" x2="617.9" y2="153.3"/>
+<line x1="567.0" y1="417.0" x2="277.8" y2="238.9"/>
+<line x1="567.0" y1="417.0" x2="439.1" y2="469.4"/>
+<line x1="567.0" y1="417.0" x2="639.2" y2="258.8"/>
+<line x1="567.0" y1="417.0" x2="819.4" y2="395.5"/>
+<line x1="567.0" y1="417.0" x2="656.0" y2="509.2"/>
+<line x1="388.9" y1="531.2" x2="224.5" y2="650.0"/>
+<line x1="388.9" y1="531.2" x2="439.1" y2="469.4"/>
+<line x1="388.9" y1="531.2" x2="397.2" y2="362.0"/>
+<line x1="388.9" y1="531.2" x2="656.0" y2="509.2"/>
+<line x1="904.8" y1="501.2" x2="762.4" y2="311.5"/>
+<line x1="904.8" y1="501.2" x2="756.5" y2="449.1"/>
+<line x1="768.4" y1="95.2" x2="762.4" y2="311.5"/>
+<line x1="768.4" y1="95.2" x2="617.9" y2="153.3"/>
+<line x1="1050" y1="290.6" x2="939.9" y2="343.4"/>
+<line x1="518.8" y1="583.5" x2="439.1" y2="469.4"/>
+<line x1="248.4" y1="40.0" x2="319.3" y2="100.0"/>
+<line x1="150" y1="154.7" x2="277.8" y2="238.9"/>
+<line x1="150" y1="154.7" x2="319.3" y2="100.0"/>
+<line x1="762.4" y1="311.5" x2="573.8" y2="311.9"/>
+<line x1="762.4" y1="311.5" x2="617.9" y2="153.3"/>
+<line x1="762.4" y1="311.5" x2="939.9" y2="343.4"/>
+<line x1="762.4" y1="311.5" x2="639.2" y2="258.8"/>
+<line x1="762.4" y1="311.5" x2="819.4" y2="395.5"/>
+<line x1="762.4" y1="311.5" x2="756.5" y2="449.1"/>
+<line x1="573.8" y1="311.9" x2="342.8" y2="295.9"/>
+<line x1="573.8" y1="311.9" x2="617.9" y2="153.3"/>
+<line x1="573.8" y1="311.9" x2="277.8" y2="238.9"/>
+<line x1="573.8" y1="311.9" x2="439.1" y2="469.4"/>
+<line x1="573.8" y1="311.9" x2="639.2" y2="258.8"/>
+<line x1="573.8" y1="311.9" x2="397.2" y2="362.0"/>
+<line x1="573.8" y1="311.9" x2="656.0" y2="509.2"/>
+<line x1="573.8" y1="311.9" x2="756.5" y2="449.1"/>
+<line x1="342.8" y1="295.9" x2="439.1" y2="469.4"/>
+<line x1="342.8" y1="295.9" x2="319.3" y2="100.0"/>
+<line x1="342.8" y1="295.9" x2="397.2" y2="362.0"/>
+<line x1="617.9" y1="153.3" x2="639.2" y2="258.8"/>
+<line x1="617.9" y1="153.3" x2="462.2" y2="208.8"/>
+<line x1="617.9" y1="153.3" x2="319.3" y2="100.0"/>
+<line x1="277.8" y1="238.9" x2="319.3" y2="100.0"/>
+<line x1="277.8" y1="238.9" x2="397.2" y2="362.0"/>
+<line x1="439.1" y1="469.4" x2="462.2" y2="208.8"/>
+<line x1="939.9" y1="343.4" x2="819.4" y2="395.5"/>
+<line x1="939.9" y1="343.4" x2="756.5" y2="449.1"/>
+<line x1="639.2" y1="258.8" x2="462.2" y2="208.8"/>
+<line x1="639.2" y1="258.8" x2="397.2" y2="362.0"/>
+<line x1="462.2" y1="208.8" x2="319.3" y2="100.0"/>
+<line x1="462.2" y1="208.8" x2="397.2" y2="362.0"/>
+<line x1="819.4" y1="395.5" x2="756.5" y2="449.1"/>
+<line x1="656.0" y1="509.2" x2="756.5" y2="449.1"/>
+</g>
+<circle cx="356.3" cy="153.5" r="12.8" fill="#c2410c"/>
+<text x="356.3" y="182.3" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Accounts</text>
+<circle cx="567.0" cy="417.0" r="20.6" fill="#c2410c"/>
+<text x="567.0" y="453.6" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">API</text>
+<circle cx="388.9" cy="531.2" r="11.5" fill="#2563eb"/>
+<text x="388.9" y="558.7" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Container</text>
+<circle cx="904.8" cy="501.2" r="7.6" fill="#7b8794"/>
+<text x="904.8" y="524.8" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Figures carry their working</text>
+<circle cx="768.4" cy="95.2" r="7.6" fill="#7b8794"/>
+<text x="768.4" y="118.8" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Hold back, do not repair</text>
+<circle cx="1050" cy="290.6" r="6.3" fill="#7b8794"/>
+<text x="1050" y="312.9" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Volatility from the option&#x27;s own price</text>
+<circle cx="518.8" cy="583.5" r="7.6" fill="#7b8794"/>
+<text x="518.8" y="607.1" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Tools go through the API</text>
+<circle cx="248.4" cy="40.0" r="7.6" fill="#7b8794"/>
+<text x="248.4" y="63.6" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">A recovery code, not email</text>
+<circle cx="150" cy="154.7" r="7.6" fill="#7b8794"/>
+<text x="150" y="178.3" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">No paid services</text>
+<circle cx="224.5" cy="650.0" r="6.3" fill="#7b8794"/>
+<text x="224.5" y="672.3" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">One container</text>
+<circle cx="762.4" cy="311.5" r="16.7" fill="#7c3aed"/>
+<text x="762.4" y="344.2" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Engine</text>
+<circle cx="573.8" cy="311.9" r="19.3" fill="#2563eb"/>
+<text x="573.8" y="347.2" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Flows</text>
+<circle cx="342.8" cy="295.9" r="12.8" fill="#c2410c"/>
+<text x="342.8" y="324.7" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Guard</text>
+<circle cx="617.9" cy="153.3" r="14.1" fill="#0f766e"/>
+<text x="617.9" y="183.4" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Importing</text>
+<circle cx="277.8" cy="238.9" r="11.5" fill="#0f766e"/>
+<text x="277.8" y="266.4" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Live data</text>
+<circle cx="439.1" cy="469.4" r="12.8" fill="#c2410c"/>
+<text x="439.1" y="498.2" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">MCP server</text>
+<circle cx="939.9" cy="343.4" r="10.2" fill="#7c3aed"/>
+<text x="939.9" y="369.6" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Options math</text>
+<circle cx="639.2" cy="258.8" r="12.8" fill="#0f766e"/>
+<text x="639.2" y="287.6" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Portfolio</text>
+<circle cx="462.2" cy="208.8" r="11.5" fill="#0f766e"/>
+<text x="462.2" y="236.3" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Sample account</text>
+<circle cx="819.4" cy="395.5" r="10.2" fill="#7c3aed"/>
+<text x="819.4" y="421.7" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Scenarios</text>
+<circle cx="319.3" cy="100.0" r="14.1" fill="#c2410c"/>
+<text x="319.3" y="130.1" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Security</text>
+<circle cx="397.2" cy="362.0" r="14.1" fill="#0f766e"/>
+<text x="397.2" y="392.1" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Storage</text>
+<circle cx="656.0" cy="509.2" r="10.2" fill="#2563eb"/>
+<text x="656.0" y="535.4" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Website</text>
+<circle cx="756.5" cy="449.1" r="12.8" fill="#7c3aed"/>
+<text x="756.5" y="477.9" text-anchor="middle" fill="#1f2933" stroke="#ffffff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Working</text>
+<circle cx="200" cy="736" r="6" fill="#2563eb"/>
+<text x="213" y="741" fill="#1f2933">What people see</text>
+<circle cx="375" cy="736" r="6" fill="#c2410c"/>
+<text x="388" y="741" fill="#1f2933">Access</text>
+<circle cx="550" cy="736" r="6" fill="#0f766e"/>
+<text x="563" y="741" fill="#1f2933">Data in</text>
+<circle cx="725" cy="736" r="6" fill="#7c3aed"/>
+<text x="738" y="741" fill="#1f2933">Calculation</text>
+<circle cx="900" cy="736" r="6" fill="#7b8794"/>
+<text x="913" y="741" fill="#1f2933">Decisions</text>
+</svg>
