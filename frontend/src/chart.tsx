@@ -1,6 +1,6 @@
 /** Net worth and net exposure over time. The gap between the two lines is what the options add or take away. */
 
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Point } from "./api";
 import { day, rounded } from "./format";
 
@@ -32,9 +32,11 @@ export function short(n: number): string {
 export function useWidth() {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  useEffect(() => {
+  // Measured before the first paint, so a chart never leaves a gap where it is about to be.
+  useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;
+    setWidth(element.clientWidth);
     const watch = new ResizeObserver(() => setWidth(element.clientWidth));
     watch.observe(element);
     return () => watch.disconnect();

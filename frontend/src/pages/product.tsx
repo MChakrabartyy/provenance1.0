@@ -3,8 +3,9 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLoad } from "../api";
-import { day, dollars, plain } from "../format";
+import { count, day, plain, rounded } from "../format";
 import { type Answer, callTool, listTools, type Tool } from "../mcp";
+import questions from "../questions.json";
 import { useSession } from "../session";
 import { Failed, Loading, useTitle } from "../ui";
 
@@ -182,27 +183,28 @@ function Sources() {
   );
 }
 
-interface Try {
-  ask: string;
-  tool: string;
-  with: Record<string, unknown>;
-  /** The answer in words, made from what the server sent. */
-  say: (answer: any) => string;
-}
-
-const TRIES: Try[] = [
-  { ask: "What if the market fell 20%?", tool: "what_if", with: { market: -20 }, say: (a) => `You would lose ${dollars(a.result).replace("−", "")}, or ${plain(a.share_of_worth).replace("−", "")}% of your net worth.` },
-  { ask: "Am I past any of my limits?", tool: "check_limits", with: {}, say: (a) => { if (a.some((l: { measurable: boolean }) => !l.measurable)) return "It cannot be checked, because net worth is zero or less."; const over = a.reduce((n: number, l: { over: number }) => n + l.over, 0); return over ? `Yes. ${over} readings are over a limit you set.` : "No. Everything is within the limits you set."; } },
-  { ask: "Where does my net exposure come from?", tool: "explain_number", with: { measure: "net" }, say: (a) => `${dollars(a.value)} in all. ${a.children[0].label} is the largest part, at ${dollars(a.children[0].value)}.` },
-  { ask: "What changed this month?", tool: "what_changed", with: { start: "2026-11-30", end: "2026-12-22" }, say: (a) => `Net exposure went from ${dollars(a.net_before)} to ${dollars(a.net_after)}. What you traded made ${dollars(a.traded)} of that, and the market ${dollars(a.market)}.` },
-];
+/** An answer in words, made from what the server sent. */
+export const SAY: Record<string, (answer: any) => string> = {
+  what_if: (a) =>
+    `You would lose ${rounded(a.result).replace("\u2212", "")}, or ${plain(a.share_of_worth).replace("\u2212", "")}% of your net worth.`,
+  check_limits: (a) => {
+    if (a.some((limit: { measurable: boolean }) => !limit.measurable))
+      return "It cannot be checked, because net worth is zero or less.";
+    const over = a.reduce((n: number, limit: { over: number }) => n + limit.over, 0);
+    return over ? `Yes. ${count(over, "reading")} over a limit you set.` : "No. Everything is within the limits you set.";
+  },
+  explain_number: (a) =>
+    `${rounded(a.value)} in all. ${a.children[0].label} is the largest part, at ${rounded(a.children[0].value)}.`,
+  what_changed: (a) =>
+    `Net exposure went from ${rounded(a.net_before)} to ${rounded(a.net_after)}. What you traded made ${rounded(a.traded)} of that, and the market ${rounded(a.market)}.`,
+};
 
 /** Runs a tool on the real MCP server and shows what an assistant would get back. */
 export function TryTools() {
   const [chosen, setChosen] = useState(0);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [failed, setFailed] = useState(false);
-  const { tool, with: given, say } = TRIES[chosen] as (typeof TRIES)[number];
+  const { tool, with: given } = questions[chosen] as { tool: string; with: Record<string, unknown> };
   useEffect(() => {
     let current = true;
     setFailed(false);
@@ -218,7 +220,7 @@ export function TryTools() {
   return (
     <div className="panel tries">
       <div className="presets" role="group" aria-label="Questions to try">
-        {TRIES.map(({ ask }, i) => (
+        {questions.map(({ ask }, i) => (
           <button
             key={ask}
             type="button"
@@ -241,7 +243,7 @@ export function TryTools() {
       ) : (
         <>
           <p className="said" aria-live="polite">
-            {answer ? say(JSON.parse(answer.text).answer) : "Asking…"}
+            {answer ? SAY[tool]?.(JSON.parse(answer.text).answer) : "Asking…"}
           </p>
           <pre tabIndex={0} aria-label="What the server sent">
             <code>{answer?.text}</code>
