@@ -176,11 +176,12 @@ def _position(fields: dict[str, str], symbol: str, accept_value: bool) -> dict[s
         raise Problem("missing", "The quantity is missing")
     if price is not None and price < 0:
         raise Problem("bad_price", f"The price is {price}, which is below zero")
-    if stated is not None and stated != 0 and quantity != 0:
-        if price is None:
-            price = (abs(stated / quantity) / instrument.multiplier).quantize(Decimal("0.0001"))
+    if stated is not None:
+        if price is None and quantity != 0:
+            if stated != 0:
+                price = (abs(stated / quantity) / instrument.multiplier).quantize(Decimal("0.0001"))
         elif not accept_value:
-            worked_out = quantity * price * instrument.multiplier
+            worked_out = quantity * (price or Decimal(0)) * instrument.multiplier
             if abs(abs(worked_out) - abs(stated)) > max(abs(stated) * VALUE_TOLERANCE, Decimal(1)):
                 raise Problem(
                     "value_mismatch",

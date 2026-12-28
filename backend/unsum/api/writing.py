@@ -97,14 +97,16 @@ def _read(body: File) -> tuple[table.Table, str, dict[str, int], date, list[rows
     kind = body.kind or found.kind
     mapping = body.mapping if body.mapping is not None else found.mapping
     mapping = {f: c for f, c in mapping.items() if f in table.FIELDS[kind] and c < len(found.headers)}
-    missing = [f for f in table.REQUIRED[kind] if f not in mapping]
-    if missing:
-        raise HTTPException(422, f"Choose a column for: {', '.join(missing)}")
     as_of = body.as_of or found.dated or date.today()
     if not date(1990, 1, 1) <= as_of <= date.today() + timedelta(days=1):
         raise HTTPException(422, "The file's date must be between 1990 and today")
     account = " ".join(body.account.split()) or "Main account"
-    return found, kind, mapping, as_of, rows.check_table(found, kind, mapping, account, as_of)
+    checked = [] if _missing(kind, mapping) else rows.check_table(found, kind, mapping, account, as_of)
+    return found, kind, mapping, as_of, checked
+
+
+def _missing(kind: str, mapping: dict[str, int]) -> list[str]:
+    return [f for f in table.REQUIRED[kind] if f not in mapping]
 
 
 @router.post("/imports/preview", summary="What Unsum would make of a file, without saving it")
@@ -115,6 +117,8 @@ def preview(body: File, user: User) -> dict[str, Any]:
         "headers": found.headers,
         "header_line": found.header_line,
         "mapping": mapping,
+        "guessed": found.mapping,
+        "missing": _missing(kind, mapping),
         "fields": table.FIELDS,
         "required": table.REQUIRED,
         "as_of": as_of,
@@ -137,7 +141,9 @@ def preview(body: File, user: User) -> dict[str, Any]:
 
 @router.post("/imports", status_code=201, summary="Import a file")
 def add_import(body: File, request: Request, user: User, conn: Conn) -> dict[str, Any]:
-    _, kind, _, as_of, checked = _read(body)
+    _, kind, mapping, as_of, checked = _read(body)
+    if missing := _missing(kind, mapping):
+        raise HTTPException(422, f"Choose a column for: {', '.join(missing)}")
     useful = [r for r in checked if r.checked.status != rows.IGNORED]
     if not useful:
         raise HTTPException(422, "There are no holdings or trades in this file")

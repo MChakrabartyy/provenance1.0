@@ -195,6 +195,8 @@ export interface Preview {
   kind: Kind;
   headers: string[];
   mapping: Record<string, number>;
+  guessed: Record<string, number>; // for either kind of file
+  missing: string[]; // needed before the file can be read
   fields: Record<Kind, string[]>;
   required: Record<Kind, string[]>;
   as_of: string;

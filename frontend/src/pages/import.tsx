@@ -117,6 +117,7 @@ function Review({ file, back }: { file: { filename: string; text: string }; back
   const [choices, setChoices] = useState<Choices>({ account: "" });
   const [preview, setPreview] = useState<Preview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const { busy, error, run } = useAction();
   const body = JSON.stringify({ ...file, ...choices });
 
@@ -156,7 +157,7 @@ function Review({ file, back }: { file: { filename: string; text: string }; back
       </>
     );
   }
-  const { kind, headers, mapping } = preview;
+  const { kind, headers, mapping, missing } = preview;
   const good = (preview.counts.ok ?? 0) + (preview.counts.held ?? 0);
   const map = (field: string, column: string) => {
     const next = { ...mapping };
@@ -164,17 +165,26 @@ function Review({ file, back }: { file: { filename: string; text: string }; back
     else next[field] = Number(column);
     setChoices({ ...choices, mapping: next });
   };
+  const holds = (next: Kind) => {
+    // Columns the person chose stay chosen. The rest are guessed again for the other kind of file.
+    const chosen = choices.mapping;
+    const used = Object.values(chosen ?? {});
+    const guessed = Object.entries(preview.guessed).filter(([, column]) => !used.includes(column));
+    setChoices({ ...choices, kind: next, mapping: chosen && { ...Object.fromEntries(guessed), ...chosen } });
+  };
   return (
     <>
       <h1>{file.filename}</h1>
       <p className="lead">
-        This is how Unsum reads it: {tally(preview.counts)}. Nothing is saved until you press Import.
+        {missing.length > 0
+          ? `Unsum could not find every column it needs. Choose one for: ${missing.map((f) => (FIELD[f] ?? f).toLowerCase()).join(", ")}.`
+          : `This is how Unsum reads it: ${tally(preview.counts)}. Nothing is saved until you press Import.`}
       </p>
       <div className="filters">
         <Pick
           label="What it holds"
           value={kind}
-          onChange={(event) => setChoices({ ...choices, kind: event.target.value as Kind, mapping: undefined })}
+          onChange={(event) => holds(event.target.value as Kind)}
         >
           <option value="positions">Positions on one day</option>
           <option value="trades">Trades over time</option>
@@ -196,7 +206,11 @@ function Review({ file, back }: { file: { filename: string; text: string }; back
           />
         )}
       </div>
-      <details className="mapping">
+      <details
+        className="mapping"
+        open={choosing || missing.length > 0}
+        onToggle={(event) => setChoosing(event.currentTarget.open)}
+      >
         <summary>Which column is which</summary>
         <div className="filters">
           {preview.fields[kind].map((field) => (

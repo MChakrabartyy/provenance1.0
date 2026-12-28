@@ -514,3 +514,30 @@ def test_the_visitor_header_is_ignored_unless_the_host_sets_one(settings):
             for n in range(30)
         ]
     assert codes[0] == 401 and codes[-1] == 429
+
+
+def test_a_row_that_was_cut_short_can_be_completed(person):
+    client = person("ada@example.com")
+    load(client, "Date,Action,Symbol,Quantity,Price\n2026-11-02,Buy,XOM,10\n", "trades.csv")
+    [row] = client.get("/api/book/held").json()
+    assert row["fields"]["price"] == ""
+    assert client.patch(f"/api/book/rows/{row['id']}", json={"fields": {"price": "100"}}).json()["status"] == "ok"
+    assert owned(client) == ["10"]
+
+
+def test_a_file_with_an_unknown_price_column_can_be_set_up_as_trades(person):
+    client = person("ada@example.com")
+    file = {"filename": "t.csv", "text": "Date,Action,Symbol,Quantity,Execution Rate\n2026-11-02,Buy,XOM,10,100\n"}
+    assert client.post("/api/book/imports/preview", json=file).json()["kind"] == "positions"
+
+    file["kind"] = "trades"
+    seen = client.post("/api/book/imports/preview", json=file).json()
+    assert (seen["kind"], seen["missing"], seen["rows"]) == ("trades", ["price"], [])
+    assert seen["mapping"]["date"] == 0
+    refused = client.post("/api/book/imports", json=file)
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Choose a column for: price")
+
+    file["mapping"] = seen["mapping"] | {"price": 4}
+    seen = client.post("/api/book/imports/preview", json=file).json()
+    assert (seen["missing"], seen["counts"]) == ([], {"ok": 1})
+    assert client.post("/api/book/imports", json=file).status_code == 201

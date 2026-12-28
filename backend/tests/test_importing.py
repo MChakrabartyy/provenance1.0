@@ -166,3 +166,15 @@ def test_the_same_trade_written_differently_is_the_same_trade():
 )
 def test_times(text, time):
     assert clock(text) == time
+
+
+@pytest.mark.parametrize("line", ["AAPL,10,100,0", "AAPL,0,100,1000", "AAPL,0,,1000"])
+def test_a_zero_does_not_hide_a_value_that_disagrees(line):
+    [row] = load("Symbol,Quantity,Price,Market Value\n" + line + "\n")
+    assert (row.checked.status, row.checked.rule) == ("held", "value_mismatch")
+
+
+@pytest.mark.parametrize("line", ["AAPL,0,100,0", "AAPL,10,0,0", "AAPL,10,0.05,0"])
+def test_a_zero_that_agrees_is_fine(line):
+    [row] = load("Symbol,Quantity,Price,Market Value\n" + line + "\n")
+    assert row.checked.status == "ok"
