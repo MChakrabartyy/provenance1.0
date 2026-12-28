@@ -7,18 +7,22 @@ it, down to the line in the file it came from.
 It is a calculator. It does not connect to a broker, place trades or give advice. The sample account is
 invented: `backend/scripts/make_sample.py` writes a year of files in the layouts brokers export.
 
-## What is here
+![The overview page: net worth, exposure and what needs attention](docs/images/overview.png)
 
-| Folder | What it holds |
-| --- | --- |
-| `backend/unsum/engine` | The calculations. Plain data in, plain data out, with no database or web code |
-| `backend/unsum/importing` | Reading broker files, and holding back rows that do not make sense |
-| `backend/unsum/api` | The HTTP API, at `/api` |
-| `backend/unsum/assistant.py` | The MCP server, at `/mcp`, for AI assistants |
-| `backend/unsum/sources` | Optional live data: Treasury rates, SEC industry codes and Tiingo prices |
-| `frontend` | The website, in React |
-| `docs/design.md` | What Unsum is for and why it is built this way |
-| `docs/case-study.md` | What was built, what it does and what was measured |
+## How it fits together
+
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/architecture/map-dark.svg"><img alt="Map of the architecture notes and the links between them" src="docs/architecture/map-light.svg"></picture>](docs/architecture/README.md)
+
+Each dot is a short note about one part or one decision, and each line is a link between them.
+
+- [Architecture](docs/architecture/README.md): the parts, the rules and the decisions behind them
+- [Flows](docs/architecture/flows.md): what happens when a file is imported, a number is opened or an assistant asks
+- [Security](docs/architecture/security.md): who can do what, and why a visitor cannot run up a bill
+- [Case study](docs/case-study.md): what was built and what was measured
+
+## What it does not do
+
+It does not place trades, forecast, track tax lots, convert currencies or log in to a broker.
 
 ## Run it
 
