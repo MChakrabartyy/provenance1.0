@@ -1,0 +1,87 @@
+symbol,sector,title
+AAPL,Technology,Apple
+MSFT,Technology,Microsoft
+GOOGL,Communication,Alphabet A
+GOOG,Communication,Alphabet C
+META,Communication,Meta Platforms
+NFLX,Communication,Netflix
+DIS,Communication,Walt Disney
+T,Communication,AT&T
+VZ,Communication,Verizon
+CRM,Technology,Salesforce
+ORCL,Technology,Oracle
+ADBE,Technology,Adobe
+NOW,Technology,ServiceNow
+SNOW,Technology,Snowflake
+PLTR,Technology,Palantir
+CSCO,Technology,Cisco
+IBM,Technology,IBM
+NVDA,Semiconductors,NVIDIA
+AMD,Semiconductors,AMD
+AVGO,Semiconductors,Broadcom
+INTC,Semiconductors,Intel
+QCOM,Semiconductors,Qualcomm
+MU,Semiconductors,Micron
+TXN,Semiconductors,Texas Instruments
+AMZN,Consumer,Amazon
+TSLA,Consumer,Tesla
+HD,Consumer,Home Depot
+NKE,Consumer,Nike
+MCD,Consumer,McDonald's
+SBUX,Consumer,Starbucks
+PG,Consumer,Procter & Gamble
+KO,Consumer,Coca-Cola
+PEP,Consumer,PepsiCo
+WMT,Consumer,Walmart
+COST,Consumer,Costco
+JNJ,Healthcare,Johnson & Johnson
+PFE,Healthcare,Pfizer
+MRK,Healthcare,Merck
+LLY,Healthcare,Eli Lilly
+ABBV,Healthcare,AbbVie
+UNH,Healthcare,UnitedHealth
+TMO,Healthcare,Thermo Fisher
+AMGN,Healthcare,Amgen
+GILD,Healthcare,Gilead
+VRTX,Healthcare,Vertex
+REGN,Healthcare,Regeneron
+BMY,Healthcare,Bristol Myers Squibb
+ISRG,Healthcare,Intuitive Surgical
+MDT,Healthcare,Medtronic
+CVS,Healthcare,CVS Health
+BIIB,Healthcare,Biogen
+JPM,Financials,JPMorgan Chase
+GS,Financials,Goldman Sachs
+BAC,Financials,Bank of America
+V,Financials,Visa
+MA,Financials,Mastercard
+BRK.B,Financials,Berkshire Hathaway B
+WFC,Financials,Wells Fargo
+XOM,Energy,Exxon Mobil
+CVX,Energy,Chevron
+COP,Energy,ConocoPhillips
+CAT,Industrials,Caterpillar
+DE,Industrials,Deere
+UNP,Industrials,Union Pacific
+GE,Industrials,GE Aerospace
+BA,Industrials,Boeing
+HON,Industrials,Honeywell
+VOO,Broad funds,Vanguard S&P 500
+VTI,Broad funds,Vanguard Total Stock Market
+SPY,Broad funds,SPDR S&P 500
+IVV,Broad funds,iShares Core S&P 500
+QQQ,Broad funds,Invesco QQQ
+IWM,Broad funds,iShares Russell 2000
+VXUS,Broad funds,Vanguard Total International
+VEA,Broad funds,Vanguard Developed Markets
+VWO,Broad funds,Vanguard Emerging Markets
+VT,Broad funds,Vanguard Total World
+SCHD,Broad funds,Schwab US Dividend Equity
+SCHB,Broad funds,Schwab US Broad Market
+DIA,Broad funds,SPDR Dow Jones
+BND,Bond funds,Vanguard Total Bond Market
+AGG,Bond funds,iShares Core US Bond
+TLT,Bond funds,iShares 20+ Year Treasury
+IEF,Bond funds,iShares 7-10 Year Treasury
+SHY,Bond funds,iShares 1-3 Year Treasury
+SGOV,Bond funds,iShares 0-3 Month Treasury
