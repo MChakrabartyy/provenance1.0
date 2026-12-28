@@ -162,7 +162,8 @@ def create(app: FastAPI) -> tuple[MCPServer, Starlette]:
 
     @server.tool(title="Limits", annotations=reads)
     async def check_limits(ctx: Context, as_of: AsOf = None) -> dict[str, Any]:
-        """The limits this person set for themselves, and how close each company or sector is to them."""
+        """The limits this person set for themselves, and how close each company or sector is to them.
+        If measurable is false, net worth is zero or less, so the limit could not be checked. That is not a pass."""
         found = await ask(ctx, "limits", as_of=as_of)
         for limit in found["answer"]:
             for reading in limit["readings"]:

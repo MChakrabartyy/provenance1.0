@@ -64,11 +64,13 @@ function One({ limit, empty }: { limit: Limit; empty: boolean }) {
       {empty && <p>Import a file to measure it.</p>}
       {!empty && (
         <p>
-          {limit.over === 0
-            ? "You are within it."
-            : single
-              ? "You are over it."
-              : `${limit.over} ${limit.over === 1 ? "is" : "are"} over it.`}
+          {!limit.measurable
+            ? "This cannot be checked, because your net worth is zero or less. It does not mean you are within it."
+            : limit.over === 0
+              ? "You are within it."
+              : single
+                ? "You are over it."
+                : `${limit.over} ${limit.over === 1 ? "is" : "are"} over it.`}
         </p>
       )}
       {shown.map((r) => {

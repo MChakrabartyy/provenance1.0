@@ -186,8 +186,8 @@ def _is_day(text: str | None) -> bool:
 def _position(fields: dict[str, str], symbol: str, accept_value: bool) -> dict[str, Any]:
     if is_blank(symbol):
         raise Problem("missing", "The symbol is missing")
-    instrument = symbols.parse(symbol)
     quantity, price, stated = (number(fields.get(n)) for n in ("quantity", "price", "value"))
+    instrument = symbols.parse(symbol, share=_not_a_dollar_each(quantity, price, stated))
     if instrument.kind == "cash":
         amount = stated if stated is not None else quantity
         if amount is None:
@@ -211,6 +211,12 @@ def _position(fields: dict[str, str], symbol: str, accept_value: bool) -> dict[s
     return _describe(instrument, quantity, price, _average_cost(fields, instrument, quantity), fields)
 
 
+def _not_a_dollar_each(quantity: Decimal | None, price: Decimal | None, stated: Decimal | None = None) -> bool:
+    """Cash is a dollar a unit. Anything else is a price, so the row is about shares."""
+    each = price or (stated / quantity if stated and quantity else None)
+    return each is not None and abs(each - 1) > Decimal("0.01")
+
+
 def _average_cost(fields: dict[str, str], instrument: Instrument, quantity: Decimal) -> Decimal | None:
     """Per share. A total cost is preferred, because brokers round the average."""
     whole = number(fields.get("total_cost"))
@@ -230,7 +236,7 @@ def _trade(fields: dict[str, str], symbol: str, done: str | None, as_of: date) -
     on = day(fields.get("date"))
     quantity, price = number(fields.get("quantity")), number(fields.get("price"))
     assert on is not None and quantity is not None and price is not None
-    instrument = symbols.parse(symbol)
+    instrument = symbols.parse(symbol, share=_not_a_dollar_each(quantity, price))
     if instrument.kind == "cash":
         raise Problem("unknown_symbol", "Moves in and out of a cash fund are not trades")
     if quantity == 0:

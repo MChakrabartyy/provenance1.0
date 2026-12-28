@@ -188,6 +188,8 @@ export const SAY: Record<string, (answer: any) => string> = {
   what_if: (a) =>
     `You would lose ${rounded(a.result).replace("\u2212", "")}, or ${plain(a.share_of_worth).replace("\u2212", "")}% of your net worth.`,
   check_limits: (a) => {
+    if (a.some((limit: { measurable: boolean }) => !limit.measurable))
+      return "It cannot be checked, because net worth is zero or less.";
     const over = a.reduce((n: number, limit: { over: number }) => n + limit.over, 0);
     return over ? `Yes. ${count(over, "reading")} over a limit you set.` : "No. Everything is within the limits you set.";
   },

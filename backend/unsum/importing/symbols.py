@@ -15,6 +15,8 @@ CASH_SYMBOLS = {
     "CASH", "USD", "FCASH", "CORE", "SPAXX", "FDRXX", "FZFXX", "FDLXX", "SPRXX", "FZDXX",
     "SWVXX", "SNVXX", "SNSXX", "SWGXX", "VMFXX", "VMRXX", "VUSXX", "CASH & CASH INVESTMENTS",
 }  # fmt: skip
+# Also the tickers of a bank and of a fund, so the row they stand in has to settle it.
+SHARED_WITH_SHARES = {"CASH", "USD"}
 
 _SHARE = re.compile(r"^[A-Z]{1,5}([./ -][A-Z]{1,2})?$")
 _COMPACT = re.compile(r"^-?([A-Z.]{1,6})\s*(\d{6})([CP])(\d+(?:\.\d+)?)$")
@@ -44,11 +46,12 @@ def _slashed(text: str) -> date:
     return datetime.strptime(text, "%m/%d/%Y" if len(text.rsplit("/", 1)[1]) == 4 else "%m/%d/%y").date()
 
 
-def parse(text: str) -> Instrument:
-    """Accepts share symbols and the option styles used by Fidelity, Schwab, E*TRADE and the OCC."""
+def parse(text: str, share: bool = False) -> Instrument:
+    """Accepts share symbols and the option styles used by Fidelity, Schwab, E*TRADE and the OCC.
+    `share` reads a symbol that can mean either cash or a share as the share."""
     raw = " ".join(text.strip().upper().split())
     bare = raw.rstrip("*")
-    if bare in CASH_SYMBOLS:
+    if bare in CASH_SYMBOLS and not (share and bare in SHARED_WITH_SHARES):
         return Instrument("Cash", "cash")
     try:
         if m := _COMPACT.match(raw):

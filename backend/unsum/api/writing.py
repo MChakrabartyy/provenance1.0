@@ -346,7 +346,7 @@ def set_price(body: NewPrice, user: User, conn: Conn) -> Response:
     if not dates:
         raise HTTPException(409, "Import a file first")
     try:
-        instrument = symbols.parse(body.symbol)
+        instrument = symbols.parse(body.symbol, share=True)  # cash has no price to enter
     except symbols.UnknownSymbol as error:
         raise HTTPException(422, str(error)) from error
     on = body.as_of or dates[-1]

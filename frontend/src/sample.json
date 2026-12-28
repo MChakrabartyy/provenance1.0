@@ -1428,6 +1428,7 @@
     "id": "s1",
     "measure": "company",
     "percent": "20",
+    "measurable": true,
     "over": 3,
     "readings": [
      {
@@ -1496,6 +1497,7 @@
     "id": "s2",
     "measure": "sector",
     "percent": "35",
+    "measurable": true,
     "over": 1,
     "readings": [
      {
@@ -1549,6 +1551,7 @@
     "id": "s3",
     "measure": "gross",
     "percent": "150",
+    "measurable": true,
     "over": 0,
     "readings": [
      {
