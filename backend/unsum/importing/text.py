@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 
 BLANK = {"", "--", "-", "n/a", "na", "null", "none"}
@@ -11,6 +11,7 @@ _NUMBER = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)$")
 _DATE_FORMATS = (
     "%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%Y/%m/%d", "%Y%m%d", "%b-%d-%Y", "%d-%b-%Y", "%b %d, %Y", "%b %d %Y",
 )  # fmt: skip
+_TIME = re.compile(r"[T ,;]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?\s*([AP]M)?", re.IGNORECASE)
 _DATE_INSIDE = re.compile(
     r"(?:as of|downloaded|date).{0,30}?(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}|[A-Z][a-z]{2}-\d{1,2}-\d{4})",
     re.IGNORECASE,
@@ -55,6 +56,20 @@ def day(text: str | None) -> date | None:
         except ValueError:
             continue
     raise Unreadable(f"“{text.strip()}” is not a date")
+
+
+def clock(text: str | None) -> str | None:
+    """The time written after a date, as HH:MM:SS so that times sort as text. None if there is none."""
+    match = _TIME.search(text or "")
+    if not match:
+        return None
+    hour, minute, second = int(match[1]), int(match[2]), int(match[3] or 0)
+    if half := (match[5] or "").upper():
+        hour = hour % 12 + (12 if half == "PM" else 0)
+    try:
+        return time(hour, minute, second, int((match[4] or "0").ljust(6, "0"))).isoformat()
+    except ValueError:
+        return None
 
 
 def find_date(lines: list[str]) -> date | None:

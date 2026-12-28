@@ -26,7 +26,7 @@ class Position:
 
 def build(trades: Iterable[Trade], as_of: date, multipliers: dict[str, Decimal] | None = None) -> dict[str, Position]:
     book: dict[str, Position] = {}
-    for trade in sorted(trades, key=lambda t: (t.on, t.line.row_id)):
+    for trade in sorted(trades, key=lambda t: (t.on, t.turn, t.line.row_id)):
         if trade.on > as_of:
             continue
         position = book.setdefault(trade.symbol, Position())

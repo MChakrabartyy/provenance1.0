@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -21,7 +22,7 @@ from typing import Any
 from unsum.engine.types import Instrument
 from unsum.importing import symbols
 from unsum.importing.table import POSITIONS, TRADES, Table, fields_of
-from unsum.importing.text import Unreadable, day, is_blank, number
+from unsum.importing.text import Unreadable, clock, day, is_blank, number
 
 OK, HELD, IGNORED = "ok", "held", "ignored"
 # What a stored row can become later: left out by the person, or found to be a trade another file already has.
@@ -82,26 +83,52 @@ def check_table(table: Table, kind: str, mapping: dict[str, int], account: str, 
         fields = fields_of(table, line, mapping, kind)
         row = Row(line.number, line.text, fields, check(fields, kind, account, as_of))
         if kind == TRADES and row.checked.status != IGNORED:
-            seen[_identity(row.checked.account, fields)] += 1
-            row.trade_key = trade_key(row.checked.account, fields, seen[_identity(row.checked.account, fields)])
+            identity = _identity(row.checked.account, fields)
+            seen[identity] += 1
+            row.trade_key = _key(identity, seen[identity])
         rows.append(row)
     return rows
 
 
 def trade_key(account: str, fields: dict[str, str], nth: int) -> str:
     """The same for the nth copy of a trade in every file that has it."""
-    return hashlib.sha256(f"{_identity(account, fields)}|{nth}".encode()).hexdigest()[:32]
+    return _key(_identity(account, fields), nth)
+
+
+def _key(identity: str, nth: int) -> str:
+    return hashlib.sha256(f"{identity}|{nth}".encode()).hexdigest()[:32]
 
 
 def _identity(account: str, fields: dict[str, str]) -> str:
-    """What makes a trade the same trade in two overlapping files. Two identical fills are told apart
-    by counting them within the file."""
+    """What makes a trade the same trade in two overlapping files, however each one writes its dates and numbers.
+    Two identical fills are told apart by counting them within the file."""
     if not is_blank(fields.get("trade_id")):
         return f"{account[:80]}|id|{fields['trade_id'].strip()}"
-    names = ["date", "action", "symbol", "quantity", "price"]
+    side = verb(fields.get("action", ""))
+    parts = [
+        _alike(fields, "date", lambda text: f"{day(text)} {clock(text) or ''}".strip()),
+        side if side in ("buy", "sell") else _alike(fields, "action", str.upper),
+        _alike(fields, "symbol", lambda text: symbols.parse(text).symbol),
+        # The action says which way it went, so a minus sign on a sale adds nothing.
+        _alike(fields, "quantity", _plain_number).removeprefix("-" if side in ("buy", "sell") else ""),
+        _alike(fields, "price", _plain_number),
+    ]
     if not is_blank(fields.get("order_id")):
-        names.append("order_id")
-    return "|".join([account[:80], *(fields.get(n, "").strip().upper() for n in names)])
+        parts.append(fields["order_id"].strip().upper())
+    return "|".join([account[:80], *parts])
+
+
+def _alike(fields: dict[str, str], name: str, read: Callable[[str], str]) -> str:
+    """A field in one standard form, or as it was written if it cannot be read."""
+    text = fields.get(name, "").strip()
+    try:
+        return text.upper() if is_blank(text) else read(text)
+    except (Unreadable, symbols.UnknownSymbol):
+        return text.upper()
+
+
+def _plain_number(text: str) -> str:
+    return f"{(number(text) or Decimal(0)).normalize():f}"
 
 
 def check(fields: dict[str, str], kind: str, account: str, as_of: date, accept_value: bool = False) -> Checked:
@@ -196,7 +223,8 @@ def _trade(fields: dict[str, str], symbol: str, done: str | None, as_of: date) -
         quantity = abs(quantity) if done == "buy" else -abs(quantity)
     elif not is_blank(fields.get("action")):
         raise Problem("needs_you", f"Unsum cannot tell if “{fields['action'].strip()}” is a buy or a sell")
-    return _describe(instrument, quantity, price, None, fields) | {"date": on.isoformat()}
+    when = {"date": on.isoformat()} | ({"time": at} if (at := clock(fields.get("date"))) else {})
+    return _describe(instrument, quantity, price, None, fields) | when
 
 
 def _describe(

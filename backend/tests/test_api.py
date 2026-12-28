@@ -261,6 +261,34 @@ def test_overlapping_trade_files_count_each_trade_once(person):
     assert client.get("/api/book/positions").json()[0]["quantity"] == "11"
 
 
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["2026-11-02 15:00,Buy,XOM,1,120", "2026-11-02 12:00,Sell,XOM,1,110", "2026-11-02 09:00,Buy,XOM,1,100"],
+        [
+            "2026-11-03,Buy,CVX,1,50",
+            "2026-11-02,Buy,XOM,1,120",
+            "2026-11-02,Sell,XOM,1,110",
+            "2026-11-02,Buy,XOM,1,100",
+        ],
+        [
+            "2026-11-02,Buy,XOM,1,100",
+            "2026-11-02,Sell,XOM,1,110",
+            "2026-11-02,Buy,XOM,1,120",
+            "2026-11-03,Buy,CVX,1,50",
+        ],
+    ],
+    ids=["with times", "newest first", "oldest first"],
+)
+def test_trades_on_one_day_are_replayed_in_the_order_they_happened(person, lines):
+    client = person("ada@example.com")
+    load(client, "Date,Action,Symbol,Quantity,Price\n" + "\n".join(lines) + "\n", "trades.csv")
+    [held] = [p for p in client.get("/api/book/positions").json() if p["symbol"] == "XOM"]
+    assert (held["quantity"], float(held["price"]), float(held["gain"])) == ("1", 120, 0)
+    detail = client.get(f"/api/book/positions/{held['id']}").json()
+    assert float(detail["realized"]) == 10
+
+
 UNCLEAR = "Date,Action,Symbol,Quantity,Price\n2026-11-02,Buy,XOM,ten,100\n"
 CLEAR = UNCLEAR.replace("ten", "10")
 
