@@ -12,7 +12,6 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy import Connection
 
 from unsum import assistant, config, db, guard, site, store
 from unsum.api import accounts, writing
@@ -36,9 +35,7 @@ def sample_portfolio() -> store.Portfolio:
     return store.Sample()
 
 
-def own_portfolio(
-    user: Annotated[Any, Depends(accounts.reader)], conn: Annotated[Connection, Depends(db.connection)]
-) -> store.Portfolio:
+def own_portfolio(user: Annotated[Any, Depends(accounts.reader)], conn: db.Conn) -> store.Portfolio:
     return store.Saved(conn, user)
 
 

@@ -7,6 +7,7 @@ from decimal import Decimal
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from tests.conftest import PASSWORD
 from unsum.config import Settings
@@ -558,3 +559,15 @@ def test_every_limit_reading_can_be_followed_down_to_the_line_in_the_file(withou
             assert node["lines"][0]["file"].endswith(".csv")
     missing = without_database.get("/api/sample/limits/company/working", params={"subject": "Nobody"})
     assert missing.status_code == 404
+
+
+def test_nothing_is_reported_as_saved_before_it_is(app):
+    def fail(_conn):
+        raise RuntimeError("the database went away")
+
+    client = TestClient(app, raise_server_exceptions=False)
+    event.listen(app.state.engine, "commit", fail)
+    answer = client.post("/api/auth/signup", json={"email": "ada@example.com", "password": PASSWORD})
+    event.remove(app.state.engine, "commit", fail)
+    assert answer.status_code == 500
+    assert "set-cookie" not in answer.headers

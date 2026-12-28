@@ -39,7 +39,7 @@ REFRESHES_AN_HOUR = 10
 REFRESHES_A_DAY_IN_ALL = 300
 
 router = APIRouter()
-Conn = Annotated[Connection, Depends(db.connection)]
+Conn = db.Conn
 User = Annotated[Any, Depends(signed_in)]
 Percent = Annotated[Decimal, Field(gt=0, le=1000, max_digits=8, decimal_places=2)]
 Kind = Literal["positions", "trades"]
