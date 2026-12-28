@@ -250,3 +250,26 @@ def test_shares_alone_have_no_curve():
     assert all(p.result == p.straight for p in scenarios.curve(made, scenarios.Scenario()))
     found = scenarios.sensitivities(made)
     assert (found["delta"].value, found["gamma"].value, found["vega"].value, found["theta"].value) == (20, 0, 0, 0)
+
+
+def test_a_price_in_one_account_values_the_same_thing_in_another():
+    expiry = date(2027, 3, 19)
+    holdings = [
+        stock("r1", "AAPL", 10, 200, account="Broker A"),
+        stock("r2", "AAPL", 10, account="Broker B"),
+        option("r3", "AAPL", "call", 210, expiry, 1, 8, account="Broker A"),
+        option("r4", "AAPL", "call", 210, expiry, 1, account="Broker B"),
+    ]
+    made = book.build(holdings, Market(TODAY))
+    assert [p.value.value for p in made.positions] == [2000, 2000, 800, 800]
+    assert made.positions[2].delta == made.positions[3].delta
+    assert not [p for p in made.problems if p.code == "no_price"]
+
+
+def test_an_account_keeps_the_price_in_its_own_file():
+    holdings = [
+        stock("r1", "AAPL", 10, 200, account="Broker A"),
+        stock("r2", "AAPL", 10, 190, account="Broker B", on=TODAY - timedelta(days=1)),
+    ]
+    made = book.build(holdings, Market(TODAY))
+    assert [p.value.value for p in made.positions] == [2000, 1900]

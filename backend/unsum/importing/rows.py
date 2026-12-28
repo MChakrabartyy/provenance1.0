@@ -98,7 +98,9 @@ def _identity(account: str, fields: dict[str, str]) -> str:
     by counting them within the file."""
     if not is_blank(fields.get("trade_id")):
         return f"{account[:80]}|id|{fields['trade_id'].strip()}"
-    names = ("date", "action", "symbol", "quantity", "price")
+    names = ["date", "action", "symbol", "quantity", "price"]
+    if not is_blank(fields.get("order_id")):
+        names.append("order_id")
     return "|".join([account[:80], *(fields.get(n, "").strip().upper() for n in names)])
 
 

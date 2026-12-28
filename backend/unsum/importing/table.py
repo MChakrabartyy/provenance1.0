@@ -38,14 +38,16 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "sector": ("sector", "gicssector"),
     "date": ("date", "tradedate", "rundate", "transactiondate", "activitydate", "time", "datetime", "executed"),
     "action": ("action", "side", "transaction", "transactiontype", "transcode", "buysell", "type", "activity"),
-    "trade_id": ("tradeid", "id", "orderid", "executionid", "transactionid", "reference", "confirmation"),
+    # A trade number belongs to one fill. An order number can be shared by several.
+    "trade_id": ("tradeid", "executionid", "transactionid", "id"),
+    "order_id": ("orderid", "ordernumber", "reference", "confirmation"),
 }  # fmt: skip
 
 FIELDS = {
     POSITIONS: (
         "symbol", "quantity", "price", "value", "average_cost", "total_cost", "account", "sector", "description",
     ),
-    TRADES: ("date", "action", "symbol", "quantity", "price", "account", "trade_id"),
+    TRADES: ("date", "action", "symbol", "quantity", "price", "account", "trade_id", "order_id"),
 }  # fmt: skip
 REQUIRED = {POSITIONS: ("symbol", "quantity"), TRADES: ("date", "symbol", "quantity", "price")}
 
