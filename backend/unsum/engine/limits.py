@@ -29,11 +29,16 @@ class Reading:
     over_by: Decimal  # dollars above the limit; negative is room left
 
 
+def measurable(book: Book) -> bool:
+    """A share of net worth means nothing when there is none, however large the exposure is."""
+    return book.figure("value").value > 0
+
+
 def read(book: Book, limit: Limit) -> list[Reading]:
-    """Every company or sector measured against the limit, closest to it first."""
-    worth = book.figure("value")
-    if worth.value <= 0:
+    """Every company or sector measured against the limit, closest to it first. Empty if it is not measurable."""
+    if not measurable(book):
         return []
+    worth = book.figure("value")
     if limit.measure in ("gross", "net"):
         sizes = [(f"{limit.measure.capitalize()} exposure", book.figure(limit.measure))]
     else:

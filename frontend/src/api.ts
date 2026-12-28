@@ -130,6 +130,8 @@ export interface Limit {
   id: string;
   measure: LimitMeasure;
   percent: string;
+  /** False when net worth is zero or less, so that nothing could be checked. */
+  measurable: boolean;
   over: number;
   readings: { subject: string; percent: string; over_by: string; working: Node }[];
 }

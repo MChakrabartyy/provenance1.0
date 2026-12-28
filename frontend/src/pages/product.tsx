@@ -192,7 +192,7 @@ interface Try {
 
 const TRIES: Try[] = [
   { ask: "What if the market fell 20%?", tool: "what_if", with: { market: -20 }, say: (a) => `You would lose ${dollars(a.result).replace("−", "")}, or ${plain(a.share_of_worth).replace("−", "")}% of your net worth.` },
-  { ask: "Am I past any of my limits?", tool: "check_limits", with: {}, say: (a) => { const over = a.reduce((n: number, l: { over: number }) => n + l.over, 0); return over ? `Yes. ${over} readings are over a limit you set.` : "No. Everything is within the limits you set."; } },
+  { ask: "Am I past any of my limits?", tool: "check_limits", with: {}, say: (a) => { if (a.some((l: { measurable: boolean }) => !l.measurable)) return "It cannot be checked, because net worth is zero or less."; const over = a.reduce((n: number, l: { over: number }) => n + l.over, 0); return over ? `Yes. ${over} readings are over a limit you set.` : "No. Everything is within the limits you set."; } },
   { ask: "Where does my net exposure come from?", tool: "explain_number", with: { measure: "net" }, say: (a) => `${dollars(a.value)} in all. ${a.children[0].label} is the largest part, at ${dollars(a.children[0].value)}.` },
   { ask: "What changed this month?", tool: "what_changed", with: { start: "2026-11-30", end: "2026-12-22" }, say: (a) => `Net exposure went from ${dollars(a.net_before)} to ${dollars(a.net_after)}. What you traded made ${dollars(a.traded)} of that, and the market ${dollars(a.market)}.` },
 ];
