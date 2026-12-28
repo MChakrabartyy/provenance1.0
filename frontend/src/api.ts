@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { sample } from "./sample";
 
 export interface Line {
   row: number;
@@ -254,9 +255,18 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
+/** Answers built into the site. The sample account never changes, so these are never fetched. */
+const known = new Map<string, unknown>([
+  ["/sample/overview", sample.overview],
+  ["/sample/history", sample.history],
+]);
+
 /** Reads a path, and keeps showing the last answer while a new one is on its way. */
 export function useLoad<T>(path: string | null): Loaded<T> {
-  const [state, setState] = useState<{ data: T | null; error: ApiError | null }>({ data: null, error: null });
+  const [state, setState] = useState<{ data: T | null; error: ApiError | null }>(() => ({
+    data: ((path && known.get(path)) as T | undefined) ?? null,
+    error: null,
+  }));
   const [turn, setTurn] = useState(0);
   const reload = useCallback(() => setTurn((n) => n + 1), []);
 
@@ -267,6 +277,10 @@ export function useLoad<T>(path: string | null): Loaded<T> {
 
   useEffect(() => {
     if (path === null) return;
+    if (known.has(path)) {
+      setState({ data: known.get(path) as T, error: null });
+      return;
+    }
     let current = true;
     get<T>(path).then(
       (data) => current && setState({ data, error: null }),

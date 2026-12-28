@@ -1,0 +1,6 @@
+[
+  { "ask": "What if the market fell 20%?", "tool": "what_if", "with": { "market": -20 } },
+  { "ask": "Am I past any of my limits?", "tool": "check_limits", "with": {} },
+  { "ask": "Where does my net exposure come from?", "tool": "explain_number", "with": { "measure": "net" } },
+  { "ask": "What changed this month?", "tool": "what_changed", "with": { "start": "2026-11-30", "end": "2026-12-22" } }
+]

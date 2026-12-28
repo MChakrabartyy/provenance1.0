@@ -1,0 +1,1868 @@
+{
+ "overview": {
+  "empty": false,
+  "as_of": "2026-12-22",
+  "dates": [
+   "2026-01-30",
+   "2026-02-27",
+   "2026-03-31",
+   "2026-04-30",
+   "2026-05-29",
+   "2026-06-30",
+   "2026-07-31",
+   "2026-08-31",
+   "2026-09-30",
+   "2026-10-30",
+   "2026-11-30",
+   "2026-12-22"
+  ],
+  "figures": {
+   "net": "297730.84",
+   "gross": "363663.00",
+   "long": "330696.92",
+   "short": "-32966.08",
+   "value": "250051.42",
+   "leverage": "1.45"
+  },
+  "cash": "28293.02",
+  "sectors": [
+   {
+    "name": "Technology",
+    "net": "111686.64",
+    "gross": "124720.64",
+    "long": "118203.64",
+    "short": "-6517.00",
+    "positions": 6,
+    "share_of_worth": "44.7"
+   },
+   {
+    "name": "Semiconductors",
+    "net": "68229.88",
+    "gross": "68229.88",
+    "long": "68229.88",
+    "short": "0",
+    "positions": 2,
+    "share_of_worth": "27.3"
+   },
+   {
+    "name": "Broad funds",
+    "net": "64729.40",
+    "gross": "64729.40",
+    "long": "64729.40",
+    "short": "0",
+    "positions": 3,
+    "share_of_worth": "25.9"
+   },
+   {
+    "name": "Consumer",
+    "net": "-439.68",
+    "gross": "52458.48",
+    "long": "26009.40",
+    "short": "-26449.08",
+    "positions": 4,
+    "share_of_worth": "-0.2"
+   },
+   {
+    "name": "Bond funds",
+    "net": "13255.20",
+    "gross": "13255.20",
+    "long": "13255.20",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "5.3"
+   },
+   {
+    "name": "Healthcare",
+    "net": "11417.30",
+    "gross": "11417.30",
+    "long": "11417.30",
+    "short": "0",
+    "positions": 2,
+    "share_of_worth": "4.6"
+   },
+   {
+    "name": "Financials",
+    "net": "10496.00",
+    "gross": "10496.00",
+    "long": "10496.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "4.2"
+   },
+   {
+    "name": "Industrials",
+    "net": "10397.10",
+    "gross": "10397.10",
+    "long": "10397.10",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "4.2"
+   },
+   {
+    "name": "Energy",
+    "net": "7959.00",
+    "gross": "7959.00",
+    "long": "7959.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "3.2"
+   }
+  ],
+  "names": [
+   {
+    "name": "NVDA",
+    "net": "68229.88",
+    "gross": "68229.88",
+    "long": "68229.88",
+    "short": "0",
+    "positions": 2,
+    "share_of_worth": "27.3",
+    "title": "NVIDIA",
+    "value": "26463.50",
+    "sector": "Semiconductors"
+   },
+   {
+    "name": "MSFT",
+    "net": "58513.22",
+    "gross": "58513.22",
+    "long": "58513.22",
+    "short": "0",
+    "positions": 2,
+    "share_of_worth": "23.4",
+    "title": "Microsoft",
+    "value": "23400.50",
+    "sector": "Technology"
+   },
+   {
+    "name": "AAPL",
+    "net": "50475.42",
+    "gross": "50475.42",
+    "long": "50475.42",
+    "short": "0",
+    "positions": 2,
+    "share_of_worth": "20.2",
+    "title": "Apple",
+    "value": "28068.00",
+    "sector": "Technology"
+   },
+   {
+    "name": "VTI",
+    "net": "30571.20",
+    "gross": "30571.20",
+    "long": "30571.20",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "12.2",
+    "title": "Vanguard Total Stock Market",
+    "value": "30571.20",
+    "sector": "Broad funds"
+   },
+   {
+    "name": "TSLA",
+    "net": "-26449.08",
+    "gross": "26449.08",
+    "long": "0",
+    "short": "-26449.08",
+    "positions": 2,
+    "share_of_worth": "-10.6",
+    "title": "Tesla",
+    "value": "-5401.00",
+    "sector": "Consumer"
+   },
+   {
+    "name": "VOO",
+    "net": "22347.80",
+    "gross": "22347.80",
+    "long": "22347.80",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "8.9",
+    "title": "Vanguard S&P 500",
+    "value": "22347.80",
+    "sector": "Broad funds"
+   },
+   {
+    "name": "AMZN",
+    "net": "17472.00",
+    "gross": "17472.00",
+    "long": "17472.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "7.0",
+    "title": "Amazon",
+    "value": "17472.00",
+    "sector": "Consumer"
+   },
+   {
+    "name": "BND",
+    "net": "13255.20",
+    "gross": "13255.20",
+    "long": "13255.20",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "5.3",
+    "title": "Vanguard Total Bond Market",
+    "value": "13255.20",
+    "sector": "Bond funds"
+   },
+   {
+    "name": "SCHD",
+    "net": "11810.40",
+    "gross": "11810.40",
+    "long": "11810.40",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "4.7",
+    "title": "Schwab US Dividend Equity",
+    "value": "11810.40",
+    "sector": "Broad funds"
+   },
+   {
+    "name": "JPM",
+    "net": "10496.00",
+    "gross": "10496.00",
+    "long": "10496.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "4.2",
+    "title": "JPMorgan Chase",
+    "value": "10496.00",
+    "sector": "Financials"
+   },
+   {
+    "name": "GE",
+    "net": "10397.10",
+    "gross": "10397.10",
+    "long": "10397.10",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "4.2",
+    "title": "GE Aerospace",
+    "value": "10397.10",
+    "sector": "Industrials"
+   },
+   {
+    "name": "PLTR",
+    "net": "9215.00",
+    "gross": "9215.00",
+    "long": "9215.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "3.7",
+    "title": "Palantir",
+    "value": "9215.00",
+    "sector": "Technology"
+   },
+   {
+    "name": "COST",
+    "net": "8537.40",
+    "gross": "8537.40",
+    "long": "8537.40",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "3.4",
+    "title": "Costco",
+    "value": "8537.40",
+    "sector": "Consumer"
+   },
+   {
+    "name": "XOM",
+    "net": "7959.00",
+    "gross": "7959.00",
+    "long": "7959.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "3.2",
+    "title": "Exxon Mobil",
+    "value": "7959.00",
+    "sector": "Energy"
+   },
+   {
+    "name": "SNOW",
+    "net": "-6517.00",
+    "gross": "6517.00",
+    "long": "0",
+    "short": "-6517.00",
+    "positions": 1,
+    "share_of_worth": "-2.6",
+    "title": "Snowflake",
+    "value": "-6517.00",
+    "sector": "Technology"
+   },
+   {
+    "name": "LLY",
+    "net": "6033.30",
+    "gross": "6033.30",
+    "long": "6033.30",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "2.4",
+    "title": "Eli Lilly",
+    "value": "6033.30",
+    "sector": "Healthcare"
+   },
+   {
+    "name": "JNJ",
+    "net": "5384.00",
+    "gross": "5384.00",
+    "long": "5384.00",
+    "short": "0",
+    "positions": 1,
+    "share_of_worth": "2.2",
+    "title": "Johnson & Johnson",
+    "value": "5384.00",
+    "sector": "Healthcare"
+   }
+  ],
+  "accounts": [
+   {
+    "name": "Individual",
+    "value": "114566.58"
+   },
+   {
+    "name": "Roth IRA",
+    "value": "85957.60"
+   },
+   {
+    "name": "Options",
+    "value": "28473.14"
+   },
+   {
+    "name": "Trading",
+    "value": "21054.10"
+   }
+  ],
+  "problems": [
+   {
+    "code": "no_share_price",
+    "message": "AMD Mar 19 2027 175 call needs a price for AMD shares before its exposure can be counted",
+    "position": "r24008",
+    "symbol": "AMD",
+    "excluded": true
+   }
+  ],
+  "held": 1
+ },
+ "history": [
+  {
+   "on": "2026-01-30",
+   "value": "195849.23",
+   "net": "189736.76"
+  },
+  {
+   "on": "2026-02-27",
+   "value": "194724.26",
+   "net": "189573.16"
+  },
+  {
+   "on": "2026-03-31",
+   "value": "196148.17",
+   "net": "175606.38"
+  },
+  {
+   "on": "2026-04-30",
+   "value": "211657.12",
+   "net": "208193.07"
+  },
+  {
+   "on": "2026-05-29",
+   "value": "236876.27",
+   "net": "238916.96"
+  },
+  {
+   "on": "2026-06-30",
+   "value": "255216.58",
+   "net": "255210.99"
+  },
+  {
+   "on": "2026-07-31",
+   "value": "255886.85",
+   "net": "264348.09"
+  },
+  {
+   "on": "2026-08-31",
+   "value": "241005.08",
+   "net": "223880.63"
+  },
+  {
+   "on": "2026-09-30",
+   "value": "247393.53",
+   "net": "255865.25"
+  },
+  {
+   "on": "2026-10-30",
+   "value": "252816.30",
+   "net": "319924.17"
+  },
+  {
+   "on": "2026-11-30",
+   "value": "264209.08",
+   "net": "318262.19"
+  },
+  {
+   "on": "2026-12-22",
+   "value": "250051.42",
+   "net": "297730.84"
+  }
+ ],
+ "example": {
+  "id": "r24004",
+  "account": "Options",
+  "symbol": "NVDA Mar 19 2027 180 call",
+  "name": "NVDA",
+  "title": "NVIDIA",
+  "kind": "option",
+  "sector": "Semiconductors",
+  "quantity": "6",
+  "price": "12.60",
+  "price_date": "2026-12-22",
+  "value": "7560.00",
+  "exposure": "49326.38",
+  "share_of_worth": "19.7",
+  "gain": "-300.00",
+  "gain_percent": "-3.8",
+  "delta": "0.478386",
+  "as_of": "2026-12-22",
+  "realized": null,
+  "working": {
+   "value": {
+    "key": "r24004",
+    "label": "NVDA Mar 19 2027 180 call",
+    "value": "7560.00",
+    "unit": "usd",
+    "op": "product",
+    "note": null,
+    "assumed": false,
+    "account": "Options",
+    "lines": [],
+    "children": [
+     {
+      "key": "quantity",
+      "label": "Contracts",
+      "value": "6",
+      "unit": "quantity",
+      "op": "input",
+      "note": null,
+      "assumed": false,
+      "account": null,
+      "lines": [
+       {
+        "row": 24004,
+        "file": "Options-Positions-2026-12-22.csv",
+        "line": 4,
+        "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+       }
+      ],
+      "children": [],
+      "hidden": 0
+     },
+     {
+      "key": "multiplier",
+      "label": "Shares per contract",
+      "value": "100",
+      "unit": "quantity",
+      "op": "input",
+      "note": null,
+      "assumed": false,
+      "account": null,
+      "lines": [],
+      "children": [],
+      "hidden": 0
+     },
+     {
+      "key": "price",
+      "label": "Option price",
+      "value": "12.60",
+      "unit": "price",
+      "op": "input",
+      "note": "Dec 22, 2026, from your file",
+      "assumed": false,
+      "account": null,
+      "lines": [
+       {
+        "row": 24004,
+        "file": "Options-Positions-2026-12-22.csv",
+        "line": 4,
+        "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+       }
+      ],
+      "children": [],
+      "hidden": 0
+     }
+    ],
+    "hidden": 0
+   },
+   "exposure": {
+    "key": "r24004",
+    "label": "NVDA Mar 19 2027 180 call",
+    "value": "49326.38",
+    "unit": "usd",
+    "op": "product",
+    "note": null,
+    "assumed": false,
+    "account": "Options",
+    "lines": [],
+    "children": [
+     {
+      "key": "quantity",
+      "label": "Contracts",
+      "value": "6",
+      "unit": "quantity",
+      "op": "input",
+      "note": null,
+      "assumed": false,
+      "account": null,
+      "lines": [
+       {
+        "row": 24004,
+        "file": "Options-Positions-2026-12-22.csv",
+        "line": 4,
+        "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+       }
+      ],
+      "children": [],
+      "hidden": 0
+     },
+     {
+      "key": "multiplier",
+      "label": "Shares per contract",
+      "value": "100",
+      "unit": "quantity",
+      "op": "input",
+      "note": null,
+      "assumed": false,
+      "account": null,
+      "lines": [],
+      "children": [],
+      "hidden": 0
+     },
+     {
+      "key": "delta",
+      "label": "Delta",
+      "value": "0.478386",
+      "unit": "delta",
+      "op": "option_delta",
+      "note": "How many shares the option behaves like, for each share it covers",
+      "assumed": false,
+      "account": null,
+      "lines": [],
+      "children": [
+       {
+        "key": "share_price",
+        "label": "NVDA share price",
+        "value": "171.85",
+        "unit": "price",
+        "op": "input",
+        "note": "Dec 22, 2026, from your file",
+        "assumed": false,
+        "account": null,
+        "lines": [
+         {
+          "row": 23013,
+          "file": "Portfolio_Positions_Dec-22-2026.csv",
+          "line": 13,
+          "text": "231559410,Roth IRA,NVDA,NVIDIA CORPORATION COM,110,$171.85,\"$18,903.50\",\"$5,359.20\",$48.72,Cash,"
+         }
+        ],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "strike",
+        "label": "Strike price",
+        "value": "180.00",
+        "unit": "price",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "days",
+        "label": "Days until it expires",
+        "value": "87",
+        "unit": "days",
+        "op": "input",
+        "note": "Expires 2027-03-19",
+        "assumed": false,
+        "account": null,
+        "lines": [],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "rate",
+        "label": "Three-month Treasury rate",
+        "value": "0.0375",
+        "unit": "rate",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "volatility",
+        "label": "Volatility",
+        "value": "0.460038",
+        "unit": "volatility",
+        "op": "option_volatility",
+        "note": "Solved from the option's own price",
+        "assumed": false,
+        "account": null,
+        "lines": [],
+        "children": [
+         {
+          "key": "share_price",
+          "label": "NVDA share price",
+          "value": "171.85",
+          "unit": "price",
+          "op": "input",
+          "note": "Dec 22, 2026, from your file",
+          "assumed": false,
+          "account": null,
+          "lines": [
+           {
+            "row": 23013,
+            "file": "Portfolio_Positions_Dec-22-2026.csv",
+            "line": 13,
+            "text": "231559410,Roth IRA,NVDA,NVIDIA CORPORATION COM,110,$171.85,\"$18,903.50\",\"$5,359.20\",$48.72,Cash,"
+           }
+          ],
+          "children": [],
+          "hidden": 0
+         },
+         {
+          "key": "strike",
+          "label": "Strike price",
+          "value": "180.00",
+          "unit": "price",
+          "op": "input",
+          "note": null,
+          "assumed": false,
+          "account": null,
+          "lines": [],
+          "children": [],
+          "hidden": 0
+         },
+         {
+          "key": "days",
+          "label": "Days until it expires",
+          "value": "87",
+          "unit": "days",
+          "op": "input",
+          "note": "Expires 2027-03-19",
+          "assumed": false,
+          "account": null,
+          "lines": [],
+          "children": [],
+          "hidden": 0
+         },
+         {
+          "key": "rate",
+          "label": "Three-month Treasury rate",
+          "value": "0.0375",
+          "unit": "rate",
+          "op": "input",
+          "note": null,
+          "assumed": false,
+          "account": null,
+          "lines": [],
+          "children": [],
+          "hidden": 0
+         },
+         {
+          "key": "price",
+          "label": "Option price",
+          "value": "12.60",
+          "unit": "price",
+          "op": "input",
+          "note": "Dec 22, 2026, from your file",
+          "assumed": false,
+          "account": null,
+          "lines": [
+           {
+            "row": 24004,
+            "file": "Options-Positions-2026-12-22.csv",
+            "line": 4,
+            "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+           }
+          ],
+          "children": [],
+          "hidden": 0
+         }
+        ],
+        "hidden": 0
+       }
+      ],
+      "hidden": 0
+     },
+     {
+      "key": "share_price",
+      "label": "NVDA share price",
+      "value": "171.85",
+      "unit": "price",
+      "op": "input",
+      "note": "Dec 22, 2026, from your file",
+      "assumed": false,
+      "account": null,
+      "lines": [
+       {
+        "row": 23013,
+        "file": "Portfolio_Positions_Dec-22-2026.csv",
+        "line": 13,
+        "text": "231559410,Roth IRA,NVDA,NVIDIA CORPORATION COM,110,$171.85,\"$18,903.50\",\"$5,359.20\",$48.72,Cash,"
+       }
+      ],
+      "children": [],
+      "hidden": 0
+     }
+    ],
+    "hidden": 0
+   },
+   "gain": {
+    "key": "gain",
+    "label": "Gain or loss not yet taken",
+    "value": "-300.00",
+    "unit": "usd",
+    "op": "difference",
+    "note": null,
+    "assumed": false,
+    "account": null,
+    "lines": [],
+    "children": [
+     {
+      "key": "value",
+      "label": "Worth now",
+      "value": "7560.00",
+      "unit": "usd",
+      "op": "product",
+      "note": null,
+      "assumed": false,
+      "account": null,
+      "lines": [],
+      "children": [
+       {
+        "key": "quantity",
+        "label": "Contracts",
+        "value": "6",
+        "unit": "quantity",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [
+         {
+          "row": 24004,
+          "file": "Options-Positions-2026-12-22.csv",
+          "line": 4,
+          "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+         }
+        ],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "multiplier",
+        "label": "Shares per contract",
+        "value": "100",
+        "unit": "quantity",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "price",
+        "label": "Option price",
+        "value": "12.60",
+        "unit": "price",
+        "op": "input",
+        "note": "Dec 22, 2026, from your file",
+        "assumed": false,
+        "account": null,
+        "lines": [
+         {
+          "row": 24004,
+          "file": "Options-Positions-2026-12-22.csv",
+          "line": 4,
+          "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+         }
+        ],
+        "children": [],
+        "hidden": 0
+       }
+      ],
+      "hidden": 0
+     },
+     {
+      "key": "cost",
+      "label": "What it cost",
+      "value": "7860.00",
+      "unit": "usd",
+      "op": "product",
+      "note": null,
+      "assumed": false,
+      "account": null,
+      "lines": [],
+      "children": [
+       {
+        "key": "quantity",
+        "label": "Contracts",
+        "value": "6",
+        "unit": "quantity",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [
+         {
+          "row": 24004,
+          "file": "Options-Positions-2026-12-22.csv",
+          "line": 4,
+          "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+         }
+        ],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "multiplier",
+        "label": "Shares per contract",
+        "value": "100",
+        "unit": "quantity",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [],
+        "children": [],
+        "hidden": 0
+       },
+       {
+        "key": "average_cost",
+        "label": "Average cost",
+        "value": "13.10000000",
+        "unit": "price",
+        "op": "input",
+        "note": null,
+        "assumed": false,
+        "account": null,
+        "lines": [
+         {
+          "row": 24004,
+          "file": "Options-Positions-2026-12-22.csv",
+          "line": 4,
+          "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+         }
+        ],
+        "children": [],
+        "hidden": 0
+       }
+      ],
+      "hidden": 0
+     }
+    ],
+    "hidden": 0
+   }
+  },
+  "lines": [
+   {
+    "row": 24004,
+    "file": "Options-Positions-2026-12-22.csv",
+    "line": 4,
+    "text": "\"NVDA 03/19/2027 180.00 C\",\"CALL NVDA\",\"6\",\"12.60\",\"$7,560.00\",\"$7,860.00\",\"Option\""
+   }
+  ],
+  "problems": []
+ },
+ "held": {
+  "id": 23009,
+  "import_id": 23,
+  "file": "Portfolio_Positions_Dec-22-2026.csv",
+  "kind": "positions",
+  "line": 9,
+  "text": "Z31884207,Individual,WMT,WALMART INC,60,$292.05,\"$5,841.00\",\"$3,120.00\",$52.00,Cash,",
+  "account": "Individual",
+  "fields": {
+   "symbol": "WMT",
+   "quantity": "60",
+   "price": "$292.05",
+   "value": "$5,841.00",
+   "average_cost": "$52.00",
+   "total_cost": "$3,120.00",
+   "description": "WALMART INC",
+   "account": "Individual"
+  },
+  "rule": "value_mismatch",
+  "reason": "The file says this is worth 5,841.00, but its quantity and price make 17,523.00"
+ },
+ "curve": [
+  {
+   "move": "-0.30000",
+   "result": "-80121.78",
+   "straight": "-89319.25"
+  },
+  {
+   "move": "-0.25000",
+   "result": "-68486.44",
+   "straight": "-74432.71"
+  },
+  {
+   "move": "-0.20000",
+   "result": "-56191.27",
+   "straight": "-59546.17"
+  },
+  {
+   "move": "-0.15000",
+   "result": "-43020.84",
+   "straight": "-44659.63"
+  },
+  {
+   "move": "-0.10000",
+   "result": "-29051.42",
+   "straight": "-29773.08"
+  },
+  {
+   "move": "-0.05000",
+   "result": "-14661.88",
+   "straight": "-14886.54"
+  },
+  {
+   "move": "0.00000",
+   "result": "0.00",
+   "straight": "0.00"
+  },
+  {
+   "move": "0.05000",
+   "result": "15266.33",
+   "straight": "14886.54"
+  },
+  {
+   "move": "0.10000",
+   "result": "31499.22",
+   "straight": "29773.08"
+  },
+  {
+   "move": "0.15000",
+   "result": "48748.29",
+   "straight": "44659.63"
+  },
+  {
+   "move": "0.20000",
+   "result": "66834.05",
+   "straight": "59546.17"
+  },
+  {
+   "move": "0.25000",
+   "result": "85528.23",
+   "straight": "74432.71"
+  },
+  {
+   "move": "0.30000",
+   "result": "104641.56",
+   "straight": "89319.25"
+  }
+ ],
+ "moves": {
+  "-0.30000": {
+   "AAPL": "-32012.46",
+   "NVDA": "-12916.86",
+   "VTI": "-9171.36",
+   "MSFT": "-9158.20",
+   "VOO": "-6704.34",
+   "AMZN": "-5241.60",
+   "BND": "-3976.56",
+   "SCHD": "-3543.12",
+   "JPM": "-3148.80",
+   "GE": "-3119.13",
+   "PLTR": "-2764.50",
+   "COST": "-2561.22",
+   "XOM": "-2387.70",
+   "LLY": "-1809.99",
+   "JNJ": "-1615.20",
+   "SNOW": "1955.10",
+   "TSLA": "18054.16"
+  },
+  "-0.25000": {
+   "AAPL": "-25739.09",
+   "NVDA": "-11614.46",
+   "MSFT": "-8132.58",
+   "VTI": "-7642.80",
+   "VOO": "-5586.95",
+   "AMZN": "-4368.00",
+   "BND": "-3313.80",
+   "SCHD": "-2952.60",
+   "JPM": "-2624.00",
+   "GE": "-2599.28",
+   "PLTR": "-2303.75",
+   "COST": "-2134.35",
+   "XOM": "-1989.75",
+   "LLY": "-1508.33",
+   "JNJ": "-1346.00",
+   "SNOW": "1629.25",
+   "TSLA": "13740.05"
+  },
+  "-0.20000": {
+   "AAPL": "-19476.71",
+   "NVDA": "-10061.68",
+   "MSFT": "-7072.19",
+   "VTI": "-6114.24",
+   "VOO": "-4469.56",
+   "AMZN": "-3494.40",
+   "BND": "-2651.04",
+   "SCHD": "-2362.08",
+   "JPM": "-2099.20",
+   "GE": "-2079.42",
+   "PLTR": "-1843.00",
+   "COST": "-1707.48",
+   "XOM": "-1591.80",
+   "LLY": "-1206.66",
+   "JNJ": "-1076.80",
+   "SNOW": "1303.40",
+   "TSLA": "9811.59"
+  },
+  "-0.15000": {
+   "AAPL": "-13324.32",
+   "NVDA": "-8179.40",
+   "MSFT": "-5899.23",
+   "VTI": "-4585.68",
+   "VOO": "-3352.17",
+   "AMZN": "-2620.80",
+   "BND": "-1988.28",
+   "SCHD": "-1771.56",
+   "JPM": "-1574.40",
+   "GE": "-1559.57",
+   "PLTR": "-1382.25",
+   "COST": "-1280.61",
+   "XOM": "-1193.85",
+   "LLY": "-905.00",
+   "JNJ": "-807.60",
+   "SNOW": "977.55",
+   "TSLA": "6426.33"
+  },
+  "-0.10000": {
+   "AAPL": "-7667.99",
+   "NVDA": "-5900.88",
+   "MSFT": "-4462.62",
+   "VTI": "-3057.12",
+   "VOO": "-2234.78",
+   "AMZN": "-1747.20",
+   "BND": "-1325.52",
+   "SCHD": "-1181.04",
+   "JPM": "-1049.60",
+   "GE": "-1039.71",
+   "PLTR": "-921.50",
+   "COST": "-853.74",
+   "XOM": "-795.90",
+   "LLY": "-603.33",
+   "JNJ": "-538.40",
+   "SNOW": "651.70",
+   "TSLA": "3676.21"
+  },
+  "-0.05000": {
+   "NVDA": "-3180.94",
+   "AAPL": "-3135.33",
+   "MSFT": "-2558.22",
+   "VTI": "-1528.56",
+   "VOO": "-1117.39",
+   "AMZN": "-873.60",
+   "BND": "-662.76",
+   "SCHD": "-590.52",
+   "JPM": "-524.80",
+   "GE": "-519.86",
+   "PLTR": "-460.75",
+   "COST": "-426.87",
+   "XOM": "-397.95",
+   "LLY": "-301.67",
+   "JNJ": "-269.20",
+   "SNOW": "325.85",
+   "TSLA": "1560.69"
+  },
+  "0.00000": {
+   "BND": "0.00",
+   "SCHD": "0.00",
+   "VOO": "0.00",
+   "VTI": "0.00",
+   "AMZN": "0.00",
+   "COST": "0.00",
+   "TSLA": "0.00",
+   "XOM": "0.00",
+   "JPM": "0.00",
+   "JNJ": "0.00",
+   "LLY": "0.00",
+   "GE": "0.00",
+   "NVDA": "0.00",
+   "AAPL": "0.00",
+   "MSFT": "0.00",
+   "PLTR": "0.00",
+   "SNOW": "0.00"
+  },
+  "0.05000": {
+   "TSLA": "-1127.79",
+   "SNOW": "-325.85",
+   "JNJ": "269.20",
+   "LLY": "301.67",
+   "XOM": "397.95",
+   "COST": "426.87",
+   "PLTR": "460.75",
+   "GE": "519.86",
+   "JPM": "524.80",
+   "SCHD": "590.52",
+   "BND": "662.76",
+   "AMZN": "873.60",
+   "VOO": "1117.39",
+   "VTI": "1528.56",
+   "AAPL": "2107.94",
+   "MSFT": "3301.72",
+   "NVDA": "3636.38"
+  },
+  "0.10000": {
+   "TSLA": "-1949.21",
+   "SNOW": "-651.70",
+   "JNJ": "538.40",
+   "LLY": "603.33",
+   "XOM": "795.90",
+   "COST": "853.74",
+   "PLTR": "921.50",
+   "GE": "1039.71",
+   "JPM": "1049.60",
+   "SCHD": "1181.04",
+   "BND": "1325.52",
+   "AMZN": "1747.20",
+   "VOO": "2234.78",
+   "VTI": "3057.12",
+   "AAPL": "3739.92",
+   "MSFT": "7310.54",
+   "NVDA": "7701.83"
+  },
+  "0.15000": {
+   "TSLA": "-2571.23",
+   "SNOW": "-977.55",
+   "JNJ": "807.60",
+   "LLY": "905.00",
+   "XOM": "1193.85",
+   "COST": "1280.61",
+   "PLTR": "1382.25",
+   "GE": "1559.57",
+   "JPM": "1574.40",
+   "SCHD": "1771.56",
+   "BND": "1988.28",
+   "AMZN": "2620.80",
+   "VOO": "3352.17",
+   "VTI": "4585.68",
+   "AAPL": "5225.04",
+   "MSFT": "11894.96",
+   "NVDA": "12155.30"
+  },
+  "0.20000": {
+   "TSLA": "-3072.50",
+   "SNOW": "-1303.40",
+   "JNJ": "1076.80",
+   "LLY": "1206.66",
+   "XOM": "1591.80",
+   "COST": "1707.48",
+   "PLTR": "1843.00",
+   "GE": "2079.42",
+   "JPM": "2099.20",
+   "SCHD": "2362.08",
+   "BND": "2651.04",
+   "AMZN": "3494.40",
+   "VOO": "4469.56",
+   "VTI": "6114.24",
+   "AAPL": "6678.48",
+   "MSFT": "16888.43",
+   "NVDA": "16947.36"
+  },
+  "0.25000": {
+   "TSLA": "-3505.10",
+   "SNOW": "-1629.25",
+   "JNJ": "1346.00",
+   "LLY": "1508.33",
+   "XOM": "1989.75",
+   "COST": "2134.35",
+   "PLTR": "2303.75",
+   "GE": "2599.28",
+   "JPM": "2624.00",
+   "SCHD": "2952.60",
+   "BND": "3313.80",
+   "AMZN": "4368.00",
+   "VOO": "5586.95",
+   "VTI": "7642.80",
+   "AAPL": "8126.94",
+   "NVDA": "22025.97",
+   "MSFT": "22140.06"
+  },
+  "0.30000": {
+   "TSLA": "-3900.69",
+   "SNOW": "-1955.10",
+   "JNJ": "1615.20",
+   "LLY": "1809.99",
+   "XOM": "2387.70",
+   "COST": "2561.22",
+   "PLTR": "2764.50",
+   "GE": "3119.13",
+   "JPM": "3148.80",
+   "SCHD": "3543.12",
+   "BND": "3976.56",
+   "AMZN": "5241.60",
+   "VOO": "6704.34",
+   "VTI": "9171.36",
+   "AAPL": "9574.80",
+   "NVDA": "27340.58",
+   "MSFT": "27538.45"
+  }
+ },
+ "answers": [
+  {
+   "as_of": "2026-12-22",
+   "result": "-56191.27",
+   "share_of_worth": "-22.5",
+   "worth_after": "193860.15",
+   "sectors": [
+    {
+     "name": "Technology",
+     "result": "-27088.50"
+    },
+    {
+     "name": "Broad funds",
+     "result": "-12945.88"
+    },
+    {
+     "name": "Semiconductors",
+     "result": "-10061.68"
+    },
+    {
+     "name": "Consumer",
+     "result": "4609.71"
+    },
+    {
+     "name": "Bond funds",
+     "result": "-2651.04"
+    },
+    {
+     "name": "Healthcare",
+     "result": "-2283.46"
+    },
+    {
+     "name": "Financials",
+     "result": "-2099.20"
+    },
+    {
+     "name": "Industrials",
+     "result": "-2079.42"
+    },
+    {
+     "name": "Energy",
+     "result": "-1591.80"
+    }
+   ],
+   "names": [
+    {
+     "name": "AAPL",
+     "sector": "Technology",
+     "result": "-19476.71"
+    },
+    {
+     "name": "NVDA",
+     "sector": "Semiconductors",
+     "result": "-10061.68"
+    },
+    {
+     "name": "MSFT",
+     "sector": "Technology",
+     "result": "-7072.19"
+    },
+    {
+     "name": "VTI",
+     "sector": "Broad funds",
+     "result": "-6114.24"
+    },
+    {
+     "name": "VOO",
+     "sector": "Broad funds",
+     "result": "-4469.56"
+    },
+    {
+     "name": "AMZN",
+     "sector": "Consumer",
+     "result": "-3494.40"
+    },
+    {
+     "name": "BND",
+     "sector": "Bond funds",
+     "result": "-2651.04"
+    },
+    {
+     "name": "SCHD",
+     "sector": "Broad funds",
+     "result": "-2362.08"
+    },
+    {
+     "name": "JPM",
+     "sector": "Financials",
+     "result": "-2099.20"
+    },
+    {
+     "name": "GE",
+     "sector": "Industrials",
+     "result": "-2079.42"
+    },
+    {
+     "name": "PLTR",
+     "sector": "Technology",
+     "result": "-1843.00"
+    },
+    {
+     "name": "COST",
+     "sector": "Consumer",
+     "result": "-1707.48"
+    },
+    {
+     "name": "XOM",
+     "sector": "Energy",
+     "result": "-1591.80"
+    },
+    {
+     "name": "LLY",
+     "sector": "Healthcare",
+     "result": "-1206.66"
+    },
+    {
+     "name": "JNJ",
+     "sector": "Healthcare",
+     "result": "-1076.80"
+    },
+    {
+     "name": "SNOW",
+     "sector": "Technology",
+     "result": "1303.40"
+    },
+    {
+     "name": "TSLA",
+     "sector": "Consumer",
+     "result": "9811.59"
+    }
+   ],
+   "curve": [
+    {
+     "move": "-0.30000",
+     "result": "-80121.78",
+     "straight": "-89319.25"
+    },
+    {
+     "move": "-0.25000",
+     "result": "-68486.44",
+     "straight": "-74432.71"
+    },
+    {
+     "move": "-0.20000",
+     "result": "-56191.27",
+     "straight": "-59546.17"
+    },
+    {
+     "move": "-0.15000",
+     "result": "-43020.84",
+     "straight": "-44659.63"
+    },
+    {
+     "move": "-0.10000",
+     "result": "-29051.42",
+     "straight": "-29773.08"
+    },
+    {
+     "move": "-0.05000",
+     "result": "-14661.88",
+     "straight": "-14886.54"
+    },
+    {
+     "move": "0.00000",
+     "result": "0.00",
+     "straight": "0.00"
+    },
+    {
+     "move": "0.05000",
+     "result": "15266.33",
+     "straight": "14886.54"
+    },
+    {
+     "move": "0.10000",
+     "result": "31499.22",
+     "straight": "29773.08"
+    },
+    {
+     "move": "0.15000",
+     "result": "48748.29",
+     "straight": "44659.63"
+    },
+    {
+     "move": "0.20000",
+     "result": "66834.05",
+     "straight": "59546.17"
+    },
+    {
+     "move": "0.25000",
+     "result": "85528.23",
+     "straight": "74432.71"
+    },
+    {
+     "move": "0.30000",
+     "result": "104641.56",
+     "straight": "89319.25"
+    }
+   ],
+   "left_out": [
+    "AMD Mar 19 2027 175 call"
+   ]
+  },
+  [
+   {
+    "id": "s1",
+    "measure": "company",
+    "percent": "20",
+    "over": 3,
+    "readings": [
+     {
+      "subject": "NVDA",
+      "percent": "27.29",
+      "over_by": "18219.60"
+     },
+     {
+      "subject": "MSFT",
+      "percent": "23.40",
+      "over_by": "8502.94"
+     },
+     {
+      "subject": "AAPL",
+      "percent": "20.19",
+      "over_by": "465.14"
+     },
+     {
+      "subject": "VTI",
+      "percent": "12.23",
+      "over_by": "-19439.08"
+     },
+     {
+      "subject": "TSLA",
+      "percent": "10.58",
+      "over_by": "-23561.20"
+     },
+     {
+      "subject": "VOO",
+      "percent": "8.94",
+      "over_by": "-27662.48"
+     },
+     {
+      "subject": "AMZN",
+      "percent": "6.99",
+      "over_by": "-32538.28"
+     },
+     {
+      "subject": "BND",
+      "percent": "5.30",
+      "over_by": "-36755.08"
+     },
+     {
+      "subject": "SCHD",
+      "percent": "4.72",
+      "over_by": "-38199.88"
+     },
+     {
+      "subject": "JPM",
+      "percent": "4.20",
+      "over_by": "-39514.28"
+     },
+     {
+      "subject": "GE",
+      "percent": "4.16",
+      "over_by": "-39613.18"
+     },
+     {
+      "subject": "PLTR",
+      "percent": "3.69",
+      "over_by": "-40795.28"
+     }
+    ]
+   },
+   {
+    "id": "s2",
+    "measure": "sector",
+    "percent": "35",
+    "over": 1,
+    "readings": [
+     {
+      "subject": "Technology",
+      "percent": "44.67",
+      "over_by": "24168.64"
+     },
+     {
+      "subject": "Semiconductors",
+      "percent": "27.29",
+      "over_by": "-19288.12"
+     },
+     {
+      "subject": "Broad funds",
+      "percent": "25.89",
+      "over_by": "-22788.60"
+     },
+     {
+      "subject": "Bond funds",
+      "percent": "5.30",
+      "over_by": "-74262.80"
+     },
+     {
+      "subject": "Healthcare",
+      "percent": "4.57",
+      "over_by": "-76100.70"
+     },
+     {
+      "subject": "Financials",
+      "percent": "4.20",
+      "over_by": "-77022.00"
+     },
+     {
+      "subject": "Industrials",
+      "percent": "4.16",
+      "over_by": "-77120.90"
+     },
+     {
+      "subject": "Energy",
+      "percent": "3.18",
+      "over_by": "-79559.00"
+     },
+     {
+      "subject": "Consumer",
+      "percent": "0.18",
+      "over_by": "-87078.32"
+     }
+    ]
+   },
+   {
+    "id": "s3",
+    "measure": "gross",
+    "percent": "150",
+    "over": 0,
+    "readings": [
+     {
+      "subject": "Gross exposure",
+      "percent": "145.44",
+      "over_by": "-11414.13"
+     }
+    ]
+   }
+  ],
+  {
+   "key": "net",
+   "label": "Net exposure",
+   "value": "297730.84",
+   "unit": "usd",
+   "op": "sum",
+   "note": null,
+   "assumed": false,
+   "account": null,
+   "lines": [],
+   "children": [
+    {
+     "key": "Technology",
+     "label": "Technology",
+     "value": "111686.64",
+     "unit": "usd",
+     "op": "sum",
+     "note": null,
+     "assumed": false,
+     "account": null,
+     "lines": [],
+     "children": [],
+     "hidden": 4
+    }
+   ],
+   "hidden": 0
+  },
+  {
+   "start": "2026-11-30",
+   "end": "2026-12-22",
+   "not_compared": "0.00",
+   "net_before": "318262.19",
+   "net_after": "297730.84",
+   "traded": "-11817.49",
+   "market": "-8713.86",
+   "changes": [
+    {
+     "account": "Options",
+     "symbol": "NVDA Mar 19 2027 180 call",
+     "sector": "Semiconductors",
+     "quantity_before": "2",
+     "quantity_after": "6",
+     "before": "15327.66",
+     "after": "49326.38",
+     "traded": "30655.32",
+     "market": "3343.40",
+     "total": "33998.72"
+    },
+    {
+     "account": "Options",
+     "symbol": "TSLA Jan 15 2027 260 put",
+     "sector": "Consumer",
+     "quantity_before": "0",
+     "quantity_after": "3",
+     "before": "0",
+     "after": "-19269.08",
+     "traded": "-19269.08",
+     "market": "0.00",
+     "total": "-19269.08"
+    },
+    {
+     "account": "Trading",
+     "symbol": "SNOW",
+     "sector": "Technology",
+     "quantity_before": "40",
+     "quantity_after": "-35",
+     "before": "6864.00",
+     "after": "-6517.00",
+     "traded": "-12870.00",
+     "market": "-511.00",
+     "total": "-13381.00"
+    },
+    {
+     "account": "Options",
+     "symbol": "MSFT Mar 19 2027 470 call",
+     "sector": "Technology",
+     "quantity_before": "2",
+     "quantity_after": "2",
+     "before": "48561.09",
+     "after": "38168.72",
+     "traded": "0.00",
+     "market": "-10392.37",
+     "total": "-10392.37"
+    },
+    {
+     "account": "Individual",
+     "symbol": "AAPL",
+     "sector": "Technology",
+     "quantity_before": "150",
+     "quantity_after": "120",
+     "before": "36349.50",
+     "after": "28956.00",
+     "traded": "-7269.90",
+     "market": "-123.60",
+     "total": "-7393.50"
+    },
+    {
+     "account": "Individual",
+     "symbol": "WMT",
+     "sector": "Consumer",
+     "quantity_before": "20",
+     "quantity_after": "0",
+     "before": "5798.20",
+     "after": "0",
+     "traded": "-5798.20",
+     "market": "0.00",
+     "total": "-5798.20"
+    },
+    {
+     "account": "Options",
+     "symbol": "TSLA",
+     "sector": "Consumer",
+     "quantity_before": "-10",
+     "quantity_after": "-25",
+     "before": "-2926.10",
+     "after": "-7180.00",
+     "traded": "-4389.15",
+     "market": "135.25",
+     "total": "-4253.90"
+    },
+    {
+     "account": "Individual",
+     "symbol": "JPM",
+     "sector": "Financials",
+     "quantity_before": "25",
+     "quantity_after": "40",
+     "before": "6420.75",
+     "after": "10496.00",
+     "traded": "3852.45",
+     "market": "222.80",
+     "total": "4075.25"
+    },
+    {
+     "account": "Trading",
+     "symbol": "GE",
+     "sector": "Industrials",
+     "quantity_before": "30",
+     "quantity_after": "42",
+     "before": "6573.00",
+     "after": "10397.10",
+     "traded": "2629.20",
+     "market": "1194.90",
+     "total": "3824.10"
+    },
+    {
+     "account": "Options",
+     "symbol": "AAPL Jan 15 2027 230 put",
+     "sector": "Technology",
+     "quantity_before": "-4",
+     "quantity_after": "-4",
+     "before": "25254.08",
+     "after": "21519.42",
+     "traded": "0.00",
+     "market": "-3734.66",
+     "total": "-3734.66"
+    },
+    {
+     "account": "Trading",
+     "symbol": "PLTR",
+     "sector": "Technology",
+     "quantity_before": "125",
+     "quantity_after": "100",
+     "before": "12056.25",
+     "after": "9215.00",
+     "traded": "-2411.25",
+     "market": "-430.00",
+     "total": "-2841.25"
+    },
+    {
+     "account": "Roth IRA",
+     "symbol": "VTI",
+     "sector": "Broad funds",
+     "quantity_before": "90",
+     "quantity_after": "96",
+     "before": "28126.80",
+     "after": "30571.20",
+     "traded": "1875.12",
+     "market": "569.28",
+     "total": "2444.40"
+    },
+    {
+     "account": "Individual",
+     "symbol": "AMZN",
+     "sector": "Consumer",
+     "quantity_before": "80",
+     "quantity_after": "80",
+     "before": "16110.40",
+     "after": "17472.00",
+     "traded": "0.00",
+     "market": "1361.60",
+     "total": "1361.60"
+    },
+    {
+     "account": "Trading",
+     "symbol": "XOM",
+     "sector": "Energy",
+     "quantity_before": "60",
+     "quantity_after": "70",
+     "before": "7068.00",
+     "after": "7959.00",
+     "traded": "1178.00",
+     "market": "-287.00",
+     "total": "891.00"
+    },
+    {
+     "account": "Individual",
+     "symbol": "MSFT",
+     "sector": "Technology",
+     "quantity_before": "45",
+     "quantity_after": "45",
+     "before": "20892.60",
+     "after": "20344.50",
+     "traded": "0.00",
+     "market": "-548.10",
+     "total": "-548.10"
+    },
+    {
+     "account": "Roth IRA",
+     "symbol": "NVDA",
+     "sector": "Semiconductors",
+     "quantity_before": "110",
+     "quantity_after": "110",
+     "before": "18459.10",
+     "after": "18903.50",
+     "traded": "0.00",
+     "market": "444.40",
+     "total": "444.40"
+    },
+    {
+     "account": "Individual",
+     "symbol": "VOO",
+     "sector": "Broad funds",
+     "quantity_before": "38",
+     "quantity_after": "38",
+     "before": "21920.30",
+     "after": "22347.80",
+     "traded": "0.00",
+     "market": "427.50",
+     "total": "427.50"
+    },
+    {
+     "account": "Individual",
+     "symbol": "COST",
+     "sector": "Consumer",
+     "quantity_before": "9",
+     "quantity_after": "9",
+     "before": "8814.15",
+     "after": "8537.40",
+     "traded": "0.00",
+     "market": "-276.75",
+     "total": "-276.75"
+    },
+    {
+     "account": "Roth IRA",
+     "symbol": "JNJ",
+     "sector": "Healthcare",
+     "quantity_before": "32",
+     "quantity_after": "32",
+     "before": "5561.92",
+     "after": "5384.00",
+     "traded": "0.00",
+     "market": "-177.92",
+     "total": "-177.92"
+    },
+    {
+     "account": "Roth IRA",
+     "symbol": "SCHD",
+     "sector": "Broad funds",
+     "quantity_before": "420",
+     "quantity_after": "420",
+     "before": "11718.00",
+     "after": "11810.40",
+     "traded": "0.00",
+     "market": "92.40",
+     "total": "92.40"
+    },
+    {
+     "account": "Roth IRA",
+     "symbol": "LLY",
+     "sector": "Healthcare",
+     "quantity_before": "7",
+     "quantity_after": "7",
+     "before": "6093.29",
+     "after": "6033.30",
+     "traded": "0.00",
+     "market": "-59.99",
+     "total": "-59.99"
+    },
+    {
+     "account": "Roth IRA",
+     "symbol": "BND",
+     "sector": "Bond funds",
+     "quantity_before": "180",
+     "quantity_after": "180",
+     "before": "13219.20",
+     "after": "13255.20",
+     "traded": "0.00",
+     "market": "36.00",
+     "total": "36.00"
+    }
+   ],
+   "skipped": [
+    "AMD Mar 19 2027 175 call"
+   ]
+  }
+ ]
+}

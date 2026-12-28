@@ -593,3 +593,10 @@ def test_a_file_with_an_unknown_quantity_column_can_be_set_up(person):
     file["mapping"] = seen["mapping"] | {"quantity": 1}
     assert client.post("/api/book/imports", json=file).status_code == 201
     assert owned(client) == ["10"]
+
+
+def test_the_start_page_shows_what_the_api_answers():
+    """If this fails, run scripts/bake_sample.py."""
+    from scripts.bake_sample import BAKED, made
+
+    assert json.loads(BAKED.read_text()) == made()

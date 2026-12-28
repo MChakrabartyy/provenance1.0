@@ -1,4 +1,4 @@
-import "@fontsource-variable/archivo";
+import "@fontsource-variable/encode-sans";
 import "./styles.css";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,6 +17,7 @@ import { AssistantsPage, FeaturesPage } from "./pages/product";
 import { PositionPage, PositionsPage } from "./pages/positions";
 import { SettingsPage } from "./pages/settings";
 import { WhatIfPage } from "./pages/what-if";
+import { listenForPresses } from "./press";
 import { SessionProvider, useSession } from "./session";
 import { Shell } from "./shell";
 
@@ -155,6 +156,8 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+listenForPresses();
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
