@@ -201,13 +201,31 @@ def routes(source: Callable[..., store.Portfolio]) -> APIRouter:
                             "subject": r.subject,
                             "percent": show.amount(r.share.value),
                             "over_by": show.amount(r.over_by),
-                            "working": show.node(r.share, 9 if i == 0 or r.over_by > 0 else 1),
+                            "working": show.node(r.share, 1),
                         }
-                        for i, r in enumerate(readings[:12])
+                        for r in readings[:12]
                     ],
                 }
             )
         return shown
+
+    @router.get("/limits/{measure}/working", summary="How one reading of a limit was made, a few levels at a time")
+    def limit_working(
+        portfolio: Source,
+        measure: str,
+        subject: Annotated[str, Query(description="The company, sector or total that was measured")],
+        path: Annotated[list[str] | None, Query(description="Keys from the reading down to the part you want")] = None,
+        depth: Annotated[int, Query(ge=0, le=9)] = 3,
+        as_of: AsOf = None,
+    ) -> dict[str, Any]:
+        limit = next((x for x in portfolio.limits() if x.measure == measure), None)
+        if limit is None:
+            raise HTTPException(404, "There is no such limit")
+        reading = next((r for r in limits.read(valued(portfolio, as_of), limit) if r.subject == subject), None)
+        found = trace.find(reading.share, path or []) if reading else None
+        if found is None:
+            raise HTTPException(404, "That part is not in this limit")
+        return show.node(found, depth)
 
     @router.get("/changes", summary="Why net exposure moved between two dates")
     def compare(portfolio: Source, start: date, end: date) -> dict[str, Any]:

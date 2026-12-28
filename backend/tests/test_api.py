@@ -541,3 +541,20 @@ def test_a_file_with_an_unknown_price_column_can_be_set_up_as_trades(person):
     seen = client.post("/api/book/imports/preview", json=file).json()
     assert (seen["missing"], seen["counts"]) == ([], {"ok": 1})
     assert client.post("/api/book/imports", json=file).status_code == 201
+
+
+def test_every_limit_reading_can_be_followed_down_to_the_line_in_the_file(without_database):
+    found = without_database.get("/api/sample/limits").json()
+    assert any(len(limit["readings"]) > 1 for limit in found)
+    for limit in found:
+        for reading in limit["readings"]:
+            path, node = [], reading["working"]
+            while node["children"] or node["hidden"]:
+                if node["hidden"]:
+                    asked = {"subject": reading["subject"], "path": path}
+                    node = without_database.get(f"/api/sample/limits/{limit['measure']}/working", params=asked).json()
+                path.append(node["children"][0]["key"])
+                node = node["children"][0]
+            assert node["lines"][0]["file"].endswith(".csv")
+    missing = without_database.get("/api/sample/limits/company/working", params={"subject": "Nobody"})
+    assert missing.status_code == 404
