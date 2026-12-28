@@ -122,3 +122,22 @@ def test_two_identical_trades_in_one_file_are_both_kept():
     keys = [r.trade_key for r in load(TRADES + line + line)]
     assert len(set(keys)) == 2
     assert keys == [r.trade_key for r in load(TRADES + line + line)]
+
+
+def _keys(text):
+    return [r.trade_key for r in load(text)]
+
+
+def test_two_fills_of_one_order_are_two_trades():
+    """Each file can hold a different fill of the same order, so only a trade's own number is unique."""
+    head = "Date,Action,Symbol,Quantity,Price,Order ID\n"
+    first, second = "2026-10-01,Buy,AAPL,10,200,77\n", "2026-10-01,Buy,AAPL,20,200,77\n"
+    assert _keys(head + first) != _keys(head + second)
+    assert _keys(head + first) == _keys(head + first + second)[:1]
+    assert _keys(head + first) != _keys(head + first.replace(",77", ",78"))
+
+
+def test_a_trade_number_is_enough_to_know_a_trade():
+    a = _keys("Date,Action,Symbol,Quantity,Price,Trade ID,Order ID\n2026-10-01,Buy,AAPL,10,200,5,77\n")
+    b = _keys("Date,Action,Symbol,Quantity,Price,Trade ID,Order ID\n10/01/2026,Bought,AAPL,10.0,200.00,5,77\n")
+    assert a == b

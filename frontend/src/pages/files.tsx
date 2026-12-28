@@ -37,6 +37,7 @@ export const FIELD: Record<string, string> = {
   date: "Date",
   action: "Action",
   trade_id: "Trade number",
+  order_id: "Order number",
 };
 
 export function tally(counts: Counts): string {

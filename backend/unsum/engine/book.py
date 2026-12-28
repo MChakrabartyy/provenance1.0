@@ -83,7 +83,7 @@ class Book:
 
 def build(holdings: list[Holding], market: Market) -> Book:
     book = Book(market)
-    shares = _share_prices(holdings, market)
+    known = _known_prices(holdings, market)
     for holding in holdings:
         if holding.quantity == 0:
             continue
@@ -91,9 +91,9 @@ def build(holdings: list[Holding], market: Market) -> Book:
         if holding.instrument.kind == "cash":
             position.value = leaf(holding.id, "Cash", trace.usd(holding.quantity), "usd", lines=holding.lines)
         elif holding.instrument.kind == "option":
-            _value_option(book, position, shares)
+            _value_option(book, position, known)
         else:
-            _value_stock(book, position)
+            _value_stock(book, position, known)
         _add_gain(position)
         book.positions.append(position)
     _note_unclassified(book)
@@ -106,10 +106,11 @@ def _newest(*prices: Price | None) -> Price | None:
     return max(found, key=lambda p: (p.as_of, p.source in ("manual", "tiingo"))) if found else None
 
 
-def _share_prices(holdings: list[Holding], market: Market) -> dict[str, Price]:
+def _known_prices(holdings: list[Holding], market: Market) -> dict[str, Price]:
+    """The newest price of each symbol from any account, for holdings whose own file has none."""
     prices = dict(market.prices)
     for h in holdings:
-        if h.instrument.kind == "stock" and h.price is not None:
+        if h.instrument.kind != "cash" and h.price is not None:
             prices[h.instrument.symbol] = _newest(prices.get(h.instrument.symbol), h.price)  # type: ignore
     return prices
 
@@ -130,10 +131,10 @@ def _check_age(book: Book, holding: Holding, symbol: str, price: Price) -> None:
         book.problems.append(Problem("old_price", f"The {symbol} price is {age} days old", holding.id, symbol))
 
 
-def _value_stock(book: Book, position: Position) -> None:
+def _value_stock(book: Book, position: Position, known: dict[str, Price]) -> None:
     holding = position.holding
     symbol = holding.instrument.symbol
-    price = _newest(holding.price, book.market.prices.get(symbol))
+    price = _newest(holding.price, book.market.prices.get(symbol)) or known.get(symbol)
     if price is None:
         book.problems.append(
             Problem("no_price", f"{symbol} has no price, so it is not in any total", holding.id, symbol, True)
@@ -147,7 +148,7 @@ def _value_stock(book: Book, position: Position) -> None:
     position.exposure = position.value
 
 
-def _value_option(book: Book, position: Position, shares: dict[str, Price]) -> None:
+def _value_option(book: Book, position: Position, known: dict[str, Price]) -> None:
     holding, instrument = position.holding, position.holding.instrument
     assert instrument.expiry and instrument.strike is not None and instrument.right and instrument.underlying
     symbol, underlying = instrument.symbol, instrument.underlying
@@ -158,7 +159,7 @@ def _value_option(book: Book, position: Position, shares: dict[str, Price]) -> N
         return
 
     size = leaf("multiplier", "Shares per contract", instrument.multiplier, "quantity")
-    price = _newest(holding.price, book.market.prices.get(symbol))
+    price = _newest(holding.price, book.market.prices.get(symbol)) or known.get(symbol)
     meta = {"account": holding.account}
     if price is not None:
         _check_age(book, holding, symbol, price)
@@ -170,7 +171,7 @@ def _value_option(book: Book, position: Position, shares: dict[str, Price]) -> N
         text = f"{symbol} has no price, so its value is not in net worth"
         book.problems.append(Problem("no_price", text, holding.id, symbol, True))
 
-    share = shares.get(underlying)
+    share = known.get(underlying)
     if share is None:
         text = f"{symbol} needs a price for {underlying} shares before its exposure can be counted"
         book.problems.append(Problem("no_share_price", text, holding.id, underlying, True))
