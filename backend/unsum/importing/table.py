@@ -122,12 +122,14 @@ def read(text: str) -> Table:
     if "\x00" in text or text.startswith("PK"):
         raise NotATable("This looks like a spreadsheet. Save it as CSV and try again")
     lines = _lines(text)
-    for index, line in enumerate(lines[:_SEARCH]):
-        mapping = match_columns(line.cells)
-        if "symbol" in mapping and "quantity" in mapping:
-            break
-    else:
-        raise NotATable("No row names both a symbol column and a quantity column")
+    found = [match_columns(line.cells) for line in lines[:_SEARCH]]
+    index = next((i for i, columns in enumerate(found) if "symbol" in columns and "quantity" in columns), None)
+    if index is None:
+        # Perhaps a header with a name nobody has met yet. The person can say which column is which.
+        index = max(range(len(found)), key=lambda i: len(found[i]), default=None)
+        if index is None or len(found[index]) < 2:
+            raise NotATable("No row in this file names its columns, such as symbol, quantity and price")
+    line, mapping = lines[index], found[index]
     kind = TRADES if "date" in mapping and "price" in mapping and "value" not in mapping else POSITIONS
     rows = tuple(r for r in lines[index + 1 :] if any(r.cells))
     if not rows:

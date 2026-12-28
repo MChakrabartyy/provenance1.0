@@ -582,3 +582,14 @@ def test_every_company_over_a_limit_is_listed(person):
     client.put("/api/book/limits", json={"measure": "company", "percent": "50"})
     [limit] = client.get("/api/book/limits").json()
     assert (limit["over"], len(limit["readings"])) == (0, 12)
+
+
+def test_a_file_with_an_unknown_quantity_column_can_be_set_up(person):
+    client = person("ada@example.com")
+    text = "Report for Ada\nTicker,Position Size,Last Price\nAAPL,10,200\n"
+    file = {"filename": "p.csv", "text": text, "as_of": "2026-12-22"}
+    seen = client.post("/api/book/imports/preview", json=file).json()
+    assert (seen["missing"], seen["headers"]) == (["quantity"], ["Ticker", "Position Size", "Last Price"])
+    file["mapping"] = seen["mapping"] | {"quantity": 1}
+    assert client.post("/api/book/imports", json=file).status_code == 201
+    assert owned(client) == ["10"]
