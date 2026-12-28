@@ -29,7 +29,7 @@ class StoredRow:
     line: int
     text: str
     data: dict[str, Any]
-    status: str = "ok"  # ok | held
+    status: str = "ok"  # ok | held | dismissed
     fields: dict[str, str] = field(default_factory=dict)
     rule: str | None = None
     reason: str | None = None
@@ -50,7 +50,11 @@ def instrument_of(data: dict[str, Any]) -> Instrument:
 
 
 def in_effect(rows: list[StoredRow], as_of: date) -> list[StoredRow]:
-    """The rows that describe the portfolio on a date, including the ones held back."""
+    """The rows that describe the portfolio on a date, including the ones held back or left out.
+
+    Those still mark which file is the latest. Without them, leaving out every row of a new file would bring an
+    older file back into the totals.
+    """
     accounts: dict[str, list[StoredRow]] = defaultdict(list)
     for row in rows:
         if row.as_of <= as_of or row.kind == TRADES:

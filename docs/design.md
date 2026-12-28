@@ -57,8 +57,12 @@ with each person's own key.
 - **In memory, in `guard.py`:** requests per visitor per minute for every API and MCP route, request size, and wrong
   tokens. A request with no login, or with a token that cannot be real, is refused without opening a database
   connection.
-- **In the database:** failed logins, new accounts a day (per address and in all), imports an hour, updates an hour and
-  a day in all, and how much each person and everyone together can store.
+- **In the database:** failed logins, new accounts a day (per address and in all), imports an hour, rows a day from
+  one address, updates an hour and a day in all, and how much each person and everyone together can store.
+
+Emails are not checked, because sending mail needs a paid or rate-limited service. Someone with many addresses could
+therefore still fill the space that new accounts share, over days. The last quarter is kept for accounts older than a
+week. If it ever happens, the fix is to delete those accounts.
 
 The counts in memory belong to one process. Running several copies multiplies those limits by the number of copies.
 The limits in the database are shared.

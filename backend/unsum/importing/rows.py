@@ -24,6 +24,8 @@ from unsum.importing.table import POSITIONS, TRADES, Table, fields_of
 from unsum.importing.text import Unreadable, day, is_blank, number
 
 OK, HELD, IGNORED = "ok", "held", "ignored"
+# What a stored row can become later: left out by the person, or found to be a trade another file already has.
+DISMISSED, DUPLICATE = "dismissed", "duplicate"
 
 VALUE_TOLERANCE = Decimal("0.01")  # 1% of the stated value, and at least a dollar
 _NOT_HOLDINGS = ("total", "pending activity", "account total", "positions total", "subtotal", "grand total")
@@ -80,20 +82,24 @@ def check_table(table: Table, kind: str, mapping: dict[str, int], account: str, 
         fields = fields_of(table, line, mapping, kind)
         row = Row(line.number, line.text, fields, check(fields, kind, account, as_of))
         if kind == TRADES and row.checked.status != IGNORED:
-            identity = _identity(row.checked.account, fields)
-            seen[identity] += 1
-            row.trade_key = hashlib.sha256(f"{identity}|{seen[identity]}".encode()).hexdigest()[:32]
+            seen[_identity(row.checked.account, fields)] += 1
+            row.trade_key = trade_key(row.checked.account, fields, seen[_identity(row.checked.account, fields)])
         rows.append(row)
     return rows
+
+
+def trade_key(account: str, fields: dict[str, str], nth: int) -> str:
+    """The same for the nth copy of a trade in every file that has it."""
+    return hashlib.sha256(f"{_identity(account, fields)}|{nth}".encode()).hexdigest()[:32]
 
 
 def _identity(account: str, fields: dict[str, str]) -> str:
     """What makes a trade the same trade in two overlapping files. Two identical fills are told apart
     by counting them within the file."""
     if not is_blank(fields.get("trade_id")):
-        return f"{account}|id|{fields['trade_id'].strip()}"
+        return f"{account[:80]}|id|{fields['trade_id'].strip()}"
     names = ("date", "action", "symbol", "quantity", "price")
-    return "|".join([account, *(fields.get(n, "").strip().upper() for n in names)])
+    return "|".join([account[:80], *(fields.get(n, "").strip().upper() for n in names)])
 
 
 def check(fields: dict[str, str], kind: str, account: str, as_of: date, accept_value: bool = False) -> Checked:

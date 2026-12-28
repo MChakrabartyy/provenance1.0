@@ -17,7 +17,7 @@ from unsum import tables as t
 from unsum.engine import book as books
 from unsum.engine.limits import Limit
 from unsum.engine.types import Market, Price, Rate
-from unsum.importing.rows import HELD, IGNORED, OK
+from unsum.importing.rows import DISMISSED, HELD, IGNORED, OK
 from unsum.portfolio import StoredRow, holdings, in_effect, sectors_in
 from unsum.reference import known_sectors
 
@@ -116,7 +116,7 @@ class Saved:
         query = (
             select(t.rows, t.imports.c.filename, t.imports.c.kind, t.imports.c.as_of)
             .join(t.imports, t.imports.c.id == t.rows.c.import_id)
-            .where(t.rows.c.user_id == self.user_id, t.rows.c.status.in_((OK, HELD)))
+            .where(t.rows.c.user_id == self.user_id, t.rows.c.status.in_((OK, HELD, DISMISSED)))
             .order_by(t.rows.c.id)
         )
         return [

@@ -4,15 +4,16 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from decimal import Decimal
+from itertools import count
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import Connection, Table, delete, func, insert, select, update
 
-from unsum import db, security, store
+from unsum import db, guard, security, store
 from unsum import tables as t
 from unsum.api import show
 from unsum.api.accounts import signed_in
@@ -27,6 +28,12 @@ MAX_PRICES = 5_000
 MAX_SECTORS = 5_000
 # For everyone together, so that Unsum stops taking files before a free database is full.
 MAX_ROWS_IN_ALL = 400_000
+# The last part of that is kept for accounts older than a week, so a crowd of new ones cannot lock the others out.
+ROWS_FOR_NEW_ACCOUNTS = 300_000
+NEW_FOR = timedelta(days=7)
+# Making more accounts does not get one place more room: rows are counted by address too, in blocks.
+BLOCK = 250
+BLOCKS_A_DAY_FROM_ONE_PLACE = 120
 IMPORTS_AN_HOUR = 40
 REFRESHES_AN_HOUR = 10
 REFRESHES_A_DAY_IN_ALL = 300
@@ -137,10 +144,14 @@ def add_import(body: File, request: Request, user: User, conn: Conn) -> dict[str
     mine = t.rows.c.user_id == user.id
     if (conn.scalar(select(func.count()).select_from(t.rows).where(mine)) or 0) + len(checked) > MAX_ROWS_KEPT:
         raise HTTPException(409, "Your account is full. Undo some older imports first")
-    if (conn.scalar(select(func.count()).select_from(t.rows)) or 0) + len(checked) > MAX_ROWS_IN_ALL:
+    if (conn.scalar(select(func.count()).select_from(t.rows)) or 0) + len(checked) > _room_for(user):
         raise HTTPException(503, "Unsum has no room for new files right now. What you already imported is safe")
     if not security.within(conn, (f"import:{user.id}", IMPORTS_AN_HOUR, security.HOUR)):
         raise HTTPException(429, f"You can import {IMPORTS_AN_HOUR} files an hour. Try again later")
+    place = f"rows:{guard.visitor(request.scope, request.app.state.settings.visitor_header)}"
+    blocks = -(-len(checked) // BLOCK)
+    if not security.within(conn, (place, BLOCKS_A_DAY_FROM_ONE_PLACE, security.DAY), uses=blocks):
+        raise HTTPException(429, "That is as many rows as one place can import in a day. Try again tomorrow")
 
     owner = "" if all(r.fields.get("account") for r in useful) else useful[0].checked.account
     content = hashlib.sha256(f"{kind}|{owner}|{as_of}|{body.text}".encode()).hexdigest()
@@ -164,7 +175,7 @@ def add_import(body: File, request: Request, user: User, conn: Conn) -> dict[str
     for r in checked:
         status, reason = r.checked.status, r.checked.reason
         if r.trade_key in known:
-            status, reason = "duplicate", f"Already imported from {known[r.trade_key]}"
+            status, reason = rows.DUPLICATE, f"Already imported from {known[r.trade_key]}"
         stored.append(
             {
                 "import_id": import_id,
@@ -186,13 +197,18 @@ def add_import(body: File, request: Request, user: User, conn: Conn) -> dict[str
     return {"id": import_id, "as_of": as_of, "counts": Counter(r["status"] for r in stored)}
 
 
+def _room_for(user: Any) -> int:
+    joined = user.created_at if user.created_at.tzinfo else user.created_at.replace(tzinfo=UTC)
+    return MAX_ROWS_IN_ALL if security.now() - joined > NEW_FOR else ROWS_FOR_NEW_ACCOUNTS
+
+
 def _check_kinds(conn: Connection, user_id: int, kind: str, accounts: set[str]) -> None:
     """An account is described by positions or by trades. Mixing them would count holdings twice."""
     query = (
         select(t.rows.c.account)
         .join(t.imports, t.imports.c.id == t.rows.c.import_id)
         .where(t.rows.c.user_id == user_id, t.rows.c.account.in_(accounts), t.imports.c.kind != kind)
-        .where(t.rows.c.status.in_((rows.OK, rows.HELD)))
+        .where(t.rows.c.status.in_((rows.OK, rows.HELD, rows.DISMISSED)))
         .limit(1)
     )
     clash = conn.scalar(query)
@@ -206,7 +222,7 @@ def _known_trades(conn: Connection, user_id: int) -> dict[str, str]:
     query = (
         select(t.rows.c.trade_key, t.imports.c.filename)
         .join(t.imports, t.imports.c.id == t.rows.c.import_id)
-        .where(t.rows.c.user_id == user_id, t.rows.c.trade_key.is_not(None), t.rows.c.status != "duplicate")
+        .where(t.rows.c.user_id == user_id, t.rows.c.trade_key.is_not(None), t.rows.c.status != rows.DUPLICATE)
     )
     return {r.trade_key: r.filename for r in conn.execute(query)}
 
@@ -217,7 +233,7 @@ def undo_import(import_id: int, user: User, conn: Conn) -> Response:
     if conn.scalar(select(t.imports.c.id).where(mine)) is None:
         raise HTTPException(404, "There is no such import")
     keys = select(t.rows.c.trade_key).where(t.rows.c.import_id == import_id, t.rows.c.trade_key.is_not(None))
-    lost = set(conn.scalars(keys.where(t.rows.c.status != "duplicate")))
+    lost = set(conn.scalars(keys.where(t.rows.c.status != rows.DUPLICATE)))
     conn.execute(delete(t.imports).where(mine))
     _revive(conn, user.id, lost)
     return Response(status_code=204)
@@ -228,7 +244,7 @@ def _revive(conn: Connection, user_id: int, keys: set[str]) -> None:
     query = (
         select(t.rows, t.imports.c.kind, t.imports.c.as_of)
         .join(t.imports, t.imports.c.id == t.rows.c.import_id)
-        .where(t.rows.c.user_id == user_id, t.rows.c.status == "duplicate")
+        .where(t.rows.c.user_id == user_id, t.rows.c.status == rows.DUPLICATE)
         .order_by(t.rows.c.id)
     )
     for r in conn.execute(query).all():
@@ -257,9 +273,9 @@ def _save(conn: Connection, row_id: int, checked: rows.Checked, **extra: Any) ->
 
 
 @router.patch("/rows/{row_id}", summary="Correct a held row. It goes through the same checks again")
-def fix_row(row_id: int, body: Fix, user: User, conn: Conn) -> dict[str, str]:
+def fix_row(row_id: int, body: Fix, user: User, conn: Conn) -> dict[str, str | None]:
     row = _row(conn, user.id, row_id)
-    if row.status not in (rows.HELD, "dismissed"):
+    if row.status not in (rows.HELD, rows.DISMISSED):
         raise HTTPException(409, "Only a row that was held back can be corrected")
     allowed = set(table.FIELDS[row.kind]) - {"account"}
     if unknown := set(body.fields) - allowed:
@@ -269,22 +285,46 @@ def fix_row(row_id: int, body: Fix, user: User, conn: Conn) -> dict[str, str]:
     if checked.status != rows.OK:
         raise HTTPException(422, checked.reason or "This row still cannot be read")
     checked.account = row.account
-    _save(conn, row_id, checked, fields=fields, edited=True)
-    return {"status": checked.status}
+    key = _follow_the_correction(conn, user.id, row, fields, checked) if row.kind == table.TRADES else None
+    _save(conn, row_id, checked, fields=fields, edited=True, trade_key=key)
+    return {"status": checked.status, "reason": checked.reason}
+
+
+def _follow_the_correction(
+    conn: Connection, user_id: int, row: Any, fields: dict[str, str], checked: rows.Checked
+) -> str:
+    """A corrected trade may now be one that another file has. Returns its new key, and marks it if so."""
+    mine = t.rows.c.user_id == user_id
+    # Copies of the uncorrected row in other files stay tied to this one, so undoing this file brings one back.
+    copies = mine & (t.rows.c.trade_key == row.trade_key) & (t.rows.c.status == rows.DUPLICATE)
+    files = {row.import_id, *conn.scalars(select(t.rows.c.import_id).where(copies))}
+    others = select(t.rows.c.trade_key).where(mine, t.rows.c.import_id.in_(files), t.rows.c.id != row.id)
+    taken = set(conn.scalars(others.where(t.rows.c.trade_key != row.trade_key)))
+    key = next(k for n in count(1) if (k := rows.trade_key(row.account, fields, n)) not in taken)
+    if key != row.trade_key:
+        conn.execute(update(t.rows).where(copies).values(trade_key=key))
+    counted = (
+        select(t.imports.c.filename)
+        .join(t.rows, t.rows.c.import_id == t.imports.c.id)
+        .where(mine, t.rows.c.trade_key == key, t.rows.c.status == rows.OK, t.rows.c.id != row.id)
+    )
+    if other := conn.scalar(counted.limit(1)):
+        checked.status, checked.reason = rows.DUPLICATE, f"Already imported from {other}"
+    return key
 
 
 @router.post("/rows/{row_id}/dismiss", status_code=204, summary="Leave a held row out for good")
 def dismiss_row(row_id: int, user: User, conn: Conn) -> Response:
     if _row(conn, user.id, row_id).status != rows.HELD:
         raise HTTPException(409, "Only a row that was held back can be dismissed")
-    conn.execute(update(t.rows).where(t.rows.c.id == row_id).values(status="dismissed"))
+    conn.execute(update(t.rows).where(t.rows.c.id == row_id).values(status=rows.DISMISSED))
     return Response(status_code=204)
 
 
 @router.post("/rows/{row_id}/restore", status_code=204, summary="Bring a dismissed row back for review")
 def restore_row(row_id: int, user: User, conn: Conn) -> Response:
     row = _row(conn, user.id, row_id)
-    if row.status != "dismissed":
+    if row.status != rows.DISMISSED:
         raise HTTPException(409, "This row was not dismissed")
     _save(conn, row_id, rows.check(row.fields, row.kind, row.account, row.as_of))
     return Response(status_code=204)

@@ -73,12 +73,11 @@ def too_many_attempts(
     return (conn.scalar(select(func.count()).select_from(attempts).where(mine)) or 0) >= limit
 
 
-def within(conn: Connection, *limits: tuple[str, int, timedelta]) -> bool:
-    """Counts one use against every (key, limit, window), unless one of them is already used up."""
-    if any(too_many_attempts(conn, *limit) for limit in limits):
+def within(conn: Connection, *limits: tuple[str, int, timedelta], uses: int = 1) -> bool:
+    """Counts the uses against every (key, limit, window), unless they would go past one of them."""
+    if any(too_many_attempts(conn, key, limit - uses + 1, window) for key, limit, window in limits):
         return False
-    for key, _, _ in limits:
-        record_attempt(conn, key)
+    conn.execute(insert(attempts), [{"key": digest(key), "at": now()} for key, _, _ in limits for _ in range(uses)])
     return True
 
 

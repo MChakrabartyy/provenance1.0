@@ -179,7 +179,8 @@ def log_in(body: Login, request: Request, response: Response, conn: Conn) -> Any
 
 @router.post("/recover")
 def recover(body: Recover, request: Request, response: Response, conn: Conn) -> Any:
-    """Sets a new password with the code given at sign-up. The code is replaced, and every session ends."""
+    """Sets a new password with the code given at sign-up. The code is replaced, and every session and token ends,
+    because whoever got in may have made a token for themselves."""
     keys = (f"recover:{body.email}", f"recover-from:{_visitor(request)}")
     if any(security.too_many_attempts(conn, k) for k in keys):
         return _refused(429, "Too many attempts. Try again in 15 minutes")
@@ -198,6 +199,7 @@ def recover(body: Recover, request: Request, response: Response, conn: Conn) -> 
         )
     )
     conn.execute(delete(t.sessions).where(t.sessions.c.user_id == user.id))
+    conn.execute(delete(t.api_tokens).where(t.api_tokens.c.user_id == user.id))
     _start_session(request, response, conn, user.id)
     return {"email": user.email, "recovery_code": code}
 

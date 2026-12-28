@@ -149,7 +149,10 @@ export function RecoverPage() {
   return (
     <Gate>
       <h1>Get back in</h1>
-      <p>Use the recovery code you were given when you signed up.</p>
+      <p>
+        Use the recovery code you were given when you signed up. Every device is logged out, and any API tokens stop
+        working.
+      </p>
       <form className="stack" onSubmit={submit}>
         <Email value={email} set={setEmail} />
         <Field

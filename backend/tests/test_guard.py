@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import event, update
 
 from tests.conftest import PASSWORD
 from tests.test_assistant import address, use  # noqa: F401  (address is a fixture)
-from unsum import config, guard
+from unsum import config, guard, security
+from unsum import tables as t
 from unsum.api import accounts, writing
 from unsum.config import Settings
 from unsum.main import create_app
@@ -188,11 +191,33 @@ def test_imports_have_an_hourly_limit_for_each_person(person, monkeypatch):
 
 
 def test_imports_stop_before_the_database_is_full(person, monkeypatch):
-    monkeypatch.setattr(writing, "MAX_ROWS_IN_ALL", 1)
+    monkeypatch.setattr(writing, "ROWS_FOR_NEW_ACCOUNTS", 1)
     ada, bob = person("ada@example.com"), person("bob@example.com")
     assert ada.post("/api/book/imports", json=FILE).status_code == 201
     assert bob.post("/api/book/imports", json=FILE).status_code == 503
     assert ada.get("/api/book/overview").json()["empty"] is False
+
+
+def test_accounts_older_than_a_week_have_room_that_new_ones_cannot_take(app, person, monkeypatch):
+    monkeypatch.setattr(writing, "ROWS_FOR_NEW_ACCOUNTS", 1)
+    ada, bob = person("ada@example.com"), person("bob@example.com")
+    assert bob.post("/api/book/imports", json=FILE).status_code == 201
+    assert ada.post("/api/book/imports", json=FILE).status_code == 503
+    with app.state.engine.begin() as conn:
+        joined = security.now() - timedelta(days=8)
+        conn.execute(update(t.users).where(t.users.c.email == "ada@example.com").values(created_at=joined))
+    assert ada.post("/api/book/imports", json=FILE).status_code == 201
+
+
+def test_more_accounts_do_not_give_one_place_more_room(person, monkeypatch):
+    monkeypatch.setattr(writing, "BLOCK", 2)
+    monkeypatch.setattr(writing, "BLOCKS_A_DAY_FROM_ONE_PLACE", 3)
+    ada, bob = person("ada@example.com"), person("bob@example.com")
+    three = FILE | {"text": "Symbol,Quantity,Price\nAAPL,10,200\nMSFT,1,400\nXOM,5,100\n"}
+    assert ada.post("/api/book/imports", json=three).status_code == 201
+    assert bob.post("/api/book/imports", json=three).status_code == 429
+    assert bob.post("/api/book/imports", json=FILE).status_code == 201
+    assert ada.post("/api/book/imports", json=FILE).status_code == 429
 
 
 def test_refreshing_has_a_limit_for_each_person_and_for_everyone(person, web, monkeypatch):

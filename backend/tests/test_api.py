@@ -127,9 +127,13 @@ def test_password_guessing_is_slowed_down(person):
 
 def test_the_recovery_code_works_once_and_ends_other_sessions(app, person):
     client = person("ada@example.com")
+    token = client.post("/api/auth/tokens", json={"name": "a thief's"}).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert TestClient(app).get("/api/book/overview", headers=headers).status_code == 200
     body = {"email": "ada@example.com", "code": client.recovery_code, "password": PASSWORD + "-new"}
     assert TestClient(app).post("/api/auth/recover", json=body).status_code == 200
     assert client.get("/api/auth/me").status_code == 401
+    assert TestClient(app).get("/api/book/overview", headers=headers).status_code == 401
     assert TestClient(app).post("/api/auth/recover", json=body).status_code == 401
 
 
@@ -221,6 +225,17 @@ def test_dismissing_and_restoring_a_row(person):
     assert len(client.get("/api/book/held").json()) == 1
 
 
+def test_dismissing_every_row_of_the_newest_file_does_not_bring_back_the_older_one(person):
+    client = person("ada@example.com")
+    load(client, "Symbol,Quantity,Price\nAAPL,10,200\n", as_of="2026-11-30")
+    load(client, "Symbol,Quantity,Price\nMSFT,ten,400\n")
+    row = client.get("/api/book/held").json()[0]["id"]
+    client.post(f"/api/book/rows/{row}/dismiss")
+    assert client.get("/api/book/positions").json() == []
+    assert client.get("/api/book/overview").json()["held"] == 0
+    assert load(client, TRADES, "trades.csv").status_code == 409
+
+
 def test_a_newer_file_replaces_the_older_one(person):
     client = person("ada@example.com")
     load(client, as_of="2026-11-30")
@@ -244,6 +259,66 @@ def test_overlapping_trade_files_count_each_trade_once(person):
     assert client.get("/api/book/positions").json()[0]["quantity"] == "11"
     client.delete(f"/api/book/imports/{first}")
     assert client.get("/api/book/positions").json()[0]["quantity"] == "11"
+
+
+UNCLEAR = "Date,Action,Symbol,Quantity,Price\n2026-11-02,Buy,XOM,ten,100\n"
+CLEAR = UNCLEAR.replace("ten", "10")
+
+
+def correct(client) -> dict:
+    row = client.get("/api/book/held").json()[0]["id"]
+    return client.patch(f"/api/book/rows/{row}", json={"fields": {"quantity": "10"}}).json()
+
+
+def owned(client) -> list[str]:
+    return [p["quantity"] for p in client.get("/api/book/positions").json()]
+
+
+def test_a_corrected_trade_is_recognised_in_a_later_file(person):
+    client = person("ada@example.com")
+    first = load(client, UNCLEAR, "first.csv").json()["id"]
+    assert correct(client)["status"] == "ok"
+    assert load(client, CLEAR, "second.csv").json()["counts"] == {"duplicate": 1}
+    assert owned(client) == ["10"]
+    client.delete(f"/api/book/imports/{first}")
+    assert owned(client) == ["10"]
+
+
+def test_correcting_a_trade_that_another_file_already_has(person):
+    client = person("ada@example.com")
+    load(client, UNCLEAR, "first.csv")
+    second = load(client, CLEAR, "second.csv").json()["id"]
+    fixed = correct(client)
+    assert (fixed["status"], fixed["reason"]) == ("duplicate", "Already imported from second.csv")
+    assert owned(client) == ["10"]
+    client.delete(f"/api/book/imports/{second}")
+    assert owned(client) == ["10"]
+
+
+def test_a_corrected_trade_can_equal_another_in_its_own_file(person):
+    client = person("ada@example.com")
+    twice = UNCLEAR + "2026-11-02,Buy,XOM,10,100\n"
+    load(client, twice, "first.csv")
+    assert correct(client)["status"] == "ok"
+    assert owned(client) == ["20"]
+    assert load(client, twice.replace("ten", "10"), "second.csv").json()["counts"] == {"duplicate": 2}
+
+
+def test_two_equal_trades_stay_two_when_one_is_corrected(person):
+    client = person("ada@example.com")
+    load(client, UNCLEAR, "first.csv")
+    load(client, UNCLEAR + "2026-11-02,Buy,XOM,10,100\n", "second.csv")
+    assert correct(client)["status"] == "ok"
+    assert owned(client) == ["20"]
+
+
+def test_a_copy_of_a_corrected_trade_is_not_lost_when_the_file_is_undone(person):
+    client = person("ada@example.com")
+    first = load(client, UNCLEAR, "first.csv").json()["id"]
+    load(client, UNCLEAR + "2026-11-09,Buy,XOM,1,100\n", "second.csv")
+    correct(client)
+    client.delete(f"/api/book/imports/{first}")
+    assert len(client.get("/api/book/held").json()) == 1
 
 
 def test_an_account_is_positions_or_trades_not_both(person):
