@@ -2,7 +2,7 @@
 
 An AI copilot for a multi-manager fund platform where every number is computed deterministically and every claim cites its source. The LLM explains; a deterministic engine does every calculation.
 
-This is a personal side project. It is not connected to any employer system and must not be pushed or shared anywhere.
+This is a personal side project. It is not connected to any employer system. All data in it is synthetic.
 
 ## Run it
 
